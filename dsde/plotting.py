@@ -77,3 +77,25 @@ def plot_convergence(history, path, title=""):
     fig.tight_layout()
     fig.savefig(path, dpi=150)
     plt.close(fig)
+
+
+def plot_hv_comparison(rows, path):
+    names = [r["instance"] for r in rows]
+    ours = np.array([r["hv_mean"] for r in rows], dtype=float)
+    ours_sd = np.nan_to_num(np.array([r["hv_std"] for r in rows], dtype=float))
+    ref = np.array([r["repo_hv_mean"] for r in rows], dtype=float)
+    ref_sd = np.nan_to_num(np.array([r["repo_hv_std"] for r in rows], dtype=float))
+    x = np.arange(len(names))
+    w = 0.38
+    fig, ax = plt.subplots(figsize=(max(6, 0.9 * len(names) + 2), 4.2))
+    ax.bar(x - w / 2, np.nan_to_num(ours), w, yerr=ours_sd, capsize=3, color="#1f3b73", label="Bizim DSDE")
+    ax.bar(x + w / 2, np.nan_to_num(ref), w, yerr=ref_sd, capsize=3, color="#e9a23b", label="Yazarlar (repo)")
+    ax.set_xticks(x)
+    ax.set_xticklabels(names, rotation=45, ha="right")
+    ax.set_ylabel("HV (ortalama ± std)")
+    ax.set_title("Ca1 örneklerinde HV karşılaştırması")
+    ax.legend()
+    ax.grid(axis="y", alpha=0.25)
+    fig.tight_layout()
+    fig.savefig(path, dpi=150)
+    plt.close(fig)

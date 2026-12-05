@@ -1,11 +1,13 @@
 import os
 import sys
+
 import numpy as np
-from dsde.algorithm import DSDEConfig, run_dsde  
-from dsde.instance import load_instance, problem_names  
-from dsde.problem import Ca1Problem  
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+from dsde.algorithm import DSDEConfig, run_dsde
+from dsde.instance import load_instance, problem_names
+from dsde.problem import Ca1Problem
 
 
 def test_all_ca1_instances_load():

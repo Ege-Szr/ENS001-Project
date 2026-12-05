@@ -122,23 +122,42 @@ def main():
         o = [x for x in outs if x["instance"] == n]
         hv = np.array([x["hv_population"] for x in o], dtype=float)
         ref = REPO_HV.get(n, (np.nan,) * 4)
-        rows.append({"instance": n, "runs": len(o),
-                     "hv_mean": np.nanmean(hv) if np.isfinite(hv).any() else np.nan,
+        _, ds, nc = n.split("_")
+        sols = [s for x in o for s in x["nondominated"]]
+        best = min(sols, key=lambda s: s["f1"] + s["f2"]) if sols else None
+        pareto = sorted({(round(s["f1"], 2), round(s["f2"], 3)) for s in sols
+                         if not any(t["f1"] <= s["f1"] and t["f2"] <= s["f2"]
+                                    and (t["f1"] < s["f1"] or t["f2"] < s["f2"]) for t in sols)})
+        hv_mean = np.nanmean(hv) if np.isfinite(hv).any() else np.nan
+        rows.append({"instance": n, "customers": int(nc), "depots": int(ds[0]), "satellites": int(ds[1]),
+                     "runs": len(o),
+                     "hv_mean": hv_mean,
                      "hv_std": np.nanstd(hv) if np.isfinite(hv).any() else np.nan,
+                     "hv_best": np.nanmax(hv) if np.isfinite(hv).any() else np.nan,
                      "runs_without_feasible": int(np.isnan(hv).sum()),
+                     "best_f1": best["f1"] if best else np.nan,
+                     "best_f2": best["f2"] if best else np.nan,
+                     "trucks": len(best["routes"]["trucks"]) if best else "",
+                     "drones": len(best["routes"]["drones"]) if best else "",
+                     "pareto_solutions": " ; ".join(f"({a}, {b})" for a, b in pareto),
                      "time_mean_s": np.mean([x["runtime_s"] for x in o]),
-                     "repo_hv_mean": ref[0], "repo_hv_std": ref[1], "repo_time_s": ref[3]})
+                     "repo_hv_mean": ref[0], "repo_hv_std": ref[1],
+                     "hv_diff_pct": (hv_mean - ref[0]) / ref[0] * 100 if np.isfinite(hv_mean) and ref[0] else np.nan,
+                     "repo_time_s": ref[3]})
     os.makedirs(args.out, exist_ok=True)
-    with open(os.path.join(args.out, "summary.csv"), "w", newline="") as fh:
+    with open(os.path.join(args.out, "summary.csv"), "w", newline="", encoding="utf-8") as fh:
         w = csv.DictWriter(fh, fieldnames=list(rows[0]))
         w.writeheader()
         for r in rows:
             w.writerow({k: (f"{v:.4f}" if isinstance(v, float) else v) for k, v in r.items()})
-    print("\ninstance     runs  HV mean (std)      repo HV mean (std)   time[s]")
+    if args.plot:
+        from dsde.plotting import plot_hv_comparison
+        plot_hv_comparison(rows, os.path.join(args.out, "hv_comparison.png"))
+    print("\ninstance     runs  HV mean (std)      repo HV mean (std)   best (f1, f2)      trucks drones  time[s]")
     for r in rows:
         print(f"{r['instance']:11s} {r['runs']:4d}  {r['hv_mean']:.4f} ({r['hv_std']:.4f})    "
-              f"{r['repo_hv_mean']:.4f} ({r['repo_hv_std']:.4f})      {r['time_mean_s']:.1f}")
-
+              f"{r['repo_hv_mean']:.4f} ({r['repo_hv_std']:.4f})      "
+              f"({r['best_f1']:.2f}, {r['best_f2']:.3f})   {r['trucks']!s:>6} {r['drones']!s:>6}  {r['time_mean_s']:.1f}")
 
 if __name__ == "__main__":
     main()
