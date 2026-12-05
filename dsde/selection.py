@@ -19,7 +19,7 @@ def uniform_point(N, M):
 def tournament_selection(rng, K, N, fitness):
     fitness = np.asarray(fitness, dtype=float).reshape(-1)
     parents = rng.integers(0, len(fitness), size=(K, N))
-    best = np.argmin(fitness[parents], axis=0)       # first on ties
+    best = np.argmin(fitness[parents], axis=0)       
     return parents[best, np.arange(N)]
 
 
