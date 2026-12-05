@@ -138,4 +138,25 @@ Repoda olduğu gibi bırakılan ve bilinmesi gereken davranışlar:
   Bulunan çözüm (f1, f2) = (25.94, 1.611), makale Tablo 6 ile uyumlu (25.9, 1.6).
 * Diğer örnekler için aşağıdaki tabloya bakın.
 
-RESULTS_TABLE_PLACEHOLDER
+### Sonuçlar (N = 20, 2000 değerlendirme, seed 0'dan başlayarak)
+
+HV, PlatEMO `HV.m` ile aynı biçimde hesaplanıyor (yalnızca orijinal zaman
+pencerelerine göre uygun çözümler). "Repo" sütunu, yazarların
+`Data/DSDE` klasöründeki 12 koşunun ortalaması.
+
+| Örnek | Koşu | HV ort. (std) | Repo HV ort. (std) | Süre [s] | Baskın olmayan çözümler (f1, f2), 1. koşu |
+|---|---|---|---|---|---|
+| Ca1_23_15 | 4 | 0.1356 (0.0000) | 0.1358 (0.0002) | 21 | (25.94, 1.611) |
+| Ca1_35_15 | 4 | 0.0727 (0.0001) | 0.0728 (0.0001) | 20 | (29.30, 1.565), (32.66, 1.450) |
+| Ca1_64_15 | 4 | 0.1339 (0.0022) | 0.1374 (0.0015) | 18 | (25.94, 1.810), (29.30, 1.555) |
+| Ca1_23_30 | 4 | 0.2044 (0.0137) | 0.2420 (0.0144) | 72 | (36.02, 2.722), (39.38, 2.491) |
+| Ca1_35_30 | 4 | 0.1821 (0.0123) | 0.1850 (0.0153) | 68 | (39.38, 2.537) |
+| Ca1_64_30 | 4 | 0.2092 (0.0013) | 0.2161 (0.0094) | 49 | (36.02, 2.831), (39.38, 2.606), (42.74, 2.498) |
+| Ca1_35_50 | 1 | 0.1923 | 0.2055 (0.0105) | 95 | |
+
+15 müşterili örnekler repoyla neredeyse aynı. 30 ve 50 müşteride HV biraz
+düşük; en belirgin fark Ca1_23_30'da. Muhtemel nedenler: yukarıdaki farklar
+(özellikle 3. madde: repo gevşetilmiş pencerelerle "uygun" sayılan çözümleri de
+tutuyor) ve repodaki sonuçların hangi kod sürümü/θ ile üretildiğinin
+bilinmemesi. 100 müşterili örnekler bu oturumda koşulmadı. Kod çözme süresine
+göre tahmin: koşu başına yaklaşık 10-12 dk.

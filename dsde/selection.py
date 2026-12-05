@@ -118,7 +118,8 @@ def _last_selection(P1, P2, K, Z, zmin, rng):
     extreme = np.array([np.argmin(np.max(P / w[i], axis=1)) for i in range(M)])
     try:
         hyper = np.linalg.solve(P[extreme], np.ones(M))
-        a = 1.0 / hyper
+        with np.errstate(divide="ignore", invalid="ignore"):
+            a = 1.0 / hyper
         if np.any(~np.isfinite(a)) or np.any(a <= 0):
             raise np.linalg.LinAlgError
     except np.linalg.LinAlgError:
