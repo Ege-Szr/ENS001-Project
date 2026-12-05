@@ -1,41 +1,19 @@
-"""DSDE main loop (port of ``Algorithms/.../DSDE/DSDE.m``, paper Algorithm 1).
-
-Per generation:
-
-1. dynamic constraint tolerance eps (Eq. 51),
-2. binary tournament on total constraint violation -> mating pool,
-3. two neighbours per parent (objective-direction cosine) and DE/rand/1 +
-   polynomial mutation; offspring are evaluated by the problem, which applies
-   the elite-guided hybrid mutation (Eq. 52-53) and the time-window relaxation,
-4. niche radius N_R (Eq. 50) and environmental selection with DSDN-CDP
-   (Eq. 49) / unconstrained sorting / strict CDP depending on the phase,
-5. archive of feasible non-dominated solutions,
-6. stagnation detection (PND > 0.9 and relative change of the mean objective
-   < 1e-3) which switches on the adaptive sigma of N_R.
-"""
 from __future__ import annotations
-
 import math
 import time
 from dataclasses import dataclass, field
-
 import numpy as np
-
 from .metrics import hv_platemo
 from .problem import Ca1Problem
 from .ndsort import nd_sort
-from .selection import (archive_update, environmental_selection, neighbor_sort,
-                        operator_de, tournament_selection, uniform_point)
+from .selection import (archive_update, environmental_selection, neighbor_sort,operator_de, tournament_selection, uniform_point)
 
 
 @dataclass
 class DSDEConfig:
-    N: int = 20                 # population size (paper: 20)
-    maxFE: int = 2000           # evaluation budget (paper: 2000)
-    # "repo": CR, F, proM, disM drawn with rand() every generation (DSDE.m)
-    # "paper": CR = 1, F = 0.5, proM = 1, disM = 20 (Section 5.2.2)
+    N: int = 20                 
     de_params: str = "repo"
-    lambda_eps: float = 0.8     # eps -> 0 after lambda_eps * Tmax (Eq. 51)
+    lambda_eps: float = 0.8     
     verbose: bool = False
 
 
@@ -74,8 +52,6 @@ def run_dsde(problem: Ca1Problem, cfg: DSDEConfig | None = None, rng=None) -> DS
 
     while problem.FE < cfg.maxFE:
         gen = math.ceil(problem.FE / N)
-        # Eq. (51). (DSDE.m tests "maxFE <= Tc", which is never true, so eps
-        # stayed 0 there; the paper's generation-based rule is used here.)
         eps = eps0 * (1 - gen / maxgen) ** 2 if gen < cfg.lambda_eps * maxgen else 0.0
 
         pool = tournament_selection(rng, 2, N, _overall_cv(pop.cons))
@@ -90,7 +66,6 @@ def run_dsde(problem: Ca1Problem, cfg: DSDEConfig | None = None, rng=None) -> DS
         off = problem.evaluate(off_dec)
         zmin = np.minimum(zmin, off.objs.min(axis=0))
 
-        # niche radius N_R, Eq. (50); with sigma = 0 it equals D^(1/3)
         t = problem.FE / N
         if sigma > 0:
             R = D ** (1 / 3) * (1 - math.exp(-((t - mu) ** 2) / (2 * sigma ** 2)))
@@ -99,15 +74,11 @@ def run_dsde(problem: Ca1Problem, cfg: DSDEConfig | None = None, rng=None) -> DS
 
         merged = pop + off
         if problem.FE > 0.8 * cfg.maxFE:
-            # last 20 %: strict feasibility w.r.t. the ORIGINAL windows, so the
-            # survivors' values from relaxed generations are replaced
             merged = merged.true_view()
         pop, _ = environmental_selection(merged, N, W, zmin, R, eps,
                                          problem.FE, cfg.maxFE, D, rng)
-        # archive keeps solutions feasible under the original constraints
         archive = archive_update(archive + pop.true_view() + off.true_view(), N, rng)
 
-        # stagnation detection -> adaptive sigma (Algorithm 1, lines 11-14)
         mean_P = pop.objs.sum() / N
         if (problem.FE / N) % 2 == 0:
             ROC_P = abs((mean_P - P_pre) / P_pre)

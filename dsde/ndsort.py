@@ -1,16 +1,5 @@
-"""Non-dominated sorting.
-
-* :func:`nd_sort`     - PlatEMO ``NDSort`` (ENS-SS), optional constrained
-                        dominance principle (CDP).
-* :func:`nd_sort_mod` - repo ``NDSort_Mod``: DSDN-CDP, i.e. CDP where a
-                        solution can only be dominated by solutions whose
-                        decision vectors lie within the niche radius R
-                        (paper Eq. 49).
-"""
 from __future__ import annotations
-
 import numpy as np
-
 
 def _cdp_objs(objs, cons):
     objs = np.array(objs, dtype=float, copy=True)
@@ -24,11 +13,10 @@ def _cdp_objs(objs, cons):
 
 
 def nd_sort(objs, cons=None, n_sort=np.inf):
-    """Return (FrontNo, MaxFNo); unsorted solutions get np.inf."""
     F = _cdp_objs(objs, cons)
     if len(F) == 0:
         return np.zeros(0), 0
-    uniq, loc = np.unique(F, axis=0, return_inverse=True)   # lexicographic order
+    uniq, loc = np.unique(F, axis=0, return_inverse=True)   
     loc = np.asarray(loc).reshape(-1)
     table = np.bincount(loc, minlength=len(uniq))
     N, M = uniq.shape
@@ -55,10 +43,9 @@ def nd_sort(objs, cons=None, n_sort=np.inf):
 
 
 def nd_sort_mod(objs, cons, n_sort, decs, R):
-    """DSDN-CDP sorting (ENS-SS with a decision-space niche radius R)."""
     F = _cdp_objs(objs, cons)
     N, M = F.shape
-    index = np.lexsort(F.T[::-1])          # MATLAB sortrows (stable)
+    index = np.lexsort(F.T[::-1])          
     F = F[index]
     X = np.asarray(decs, dtype=float)[index]
     dist = np.sqrt(((X[:, None, :] - X[None, :, :]) ** 2).sum(-1))
@@ -72,7 +59,6 @@ def nd_sort_mod(objs, cons, n_sort, decs, R):
             dominated = False
             for j in range(i - 1, -1, -1):
                 if front[j] == maxf:
-                    # outside the niche (NaN R never skips, as in MATLAB) or identical
                     if dist[i, j] > R or np.all(F[i] == F[j]):
                         continue
                     m = 1

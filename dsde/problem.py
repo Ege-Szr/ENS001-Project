@@ -1,35 +1,13 @@
-"""Ca1 problem wrapper (port of ``Ca1_XX_YY_TW.m``, DSDE branch).
-
-``evaluate`` reproduces the problem-side part of DSDE that the repo keeps in
-``Evaluation``:
-
-1. dynamic time-window relaxation (hard windows widened by +-y, y -> 0 at
-   80 % of the budget, strict afterwards),
-2. the elite-guided hybrid mutation (Eq. 52 elite-incentivized for a share
-   eta of the rows, Eq. 53 elite-attracted for the rest),
-3. row-wise min-max normalisation of the genotype,
-4. decoding with :class:`Decoder` (aimFcn6),
-5. elite update = row with the minimum f1 + f2.
-"""
 from __future__ import annotations
-
 import math
-
 import numpy as np
-
 from .decoder import Decoder
 from .evaluation import EvalConfig, Evaluator
 from .instance import Instance, load_instance
 
 
 class Population:
-    """Minimal SOLUTION-array replacement."""
-
-    """``objs``/``cons`` are the working values used for selection (computed
-    under the relaxed time windows of the generation that created the
-    solution); ``tobjs``/``tcons`` are the values under the ORIGINAL hard time
-    windows and are used for the archive and for reporting."""
-
+   
     def __init__(self, decs, objs, cons, routes, tobjs=None, tcons=None):
         self.decs = np.asarray(decs, dtype=float)
         self.objs = np.asarray(objs, dtype=float)
@@ -55,7 +33,6 @@ class Population:
                           cat(self.tobjs, other.tobjs), cat(self.tcons, other.tcons))
 
     def true_view(self):
-        """Same solutions, with the hard-time-window values as working values."""
         return Population(self.decs, self.tobjs, self.tcons, self.routes, self.tobjs, self.tcons)
 
     @staticmethod
@@ -103,12 +80,12 @@ class Ca1Problem:
         if self.FE > 0.8 * self.maxFE:
             y = 0.0
 
-        # dynamic constraint relaxation of the hard time windows
+        
         w = np.column_stack([self.start_time * (1 - y), self.end_time * (1 + y)])
         self.ev.set_windows(w)
 
-        # elite-guided hybrid mutation (Eq. 52 / Eq. 53)
-        n1 = int(math.floor(N * eta + 0.5))          # MATLAB round()
+       
+        n1 = int(math.floor(N * eta + 0.5))         
         perm = self.rng.permutation(N)
         i1, i2 = perm[:n1], perm[n1:]
         if len(i1):
@@ -135,7 +112,7 @@ class Ca1Problem:
         self.elite = PopDec[int(np.argmin(objs.sum(axis=1)))].copy()
         self.FE += N
 
-        # values under the original hard windows (archive / reporting)
+        
         if y > 0:
             self.ev.set_windows(self.inst.windows0)
             tobjs, tcons = np.zeros_like(objs), np.zeros_like(cons)

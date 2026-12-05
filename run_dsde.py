@@ -1,29 +1,15 @@
-#!/usr/bin/env python3
-"""Run DSDE on the Ca1 instances of the 2E-VRPLDTW benchmark.
-
-Examples
---------
-    python run_dsde.py                                   # Ca1_23_15, 1 run
-    python run_dsde.py -i Ca1_23_15 Ca1_35_15 -r 8 --plot
-    python run_dsde.py -i all -r 8 -w 4                  # whole Ca1 set
-"""
 from __future__ import annotations
-
 import argparse
 import csv
 import json
 import os
 from concurrent.futures import ProcessPoolExecutor
-
 import numpy as np
-
 from dsde.algorithm import DSDEConfig, run_dsde
 from dsde.evaluation import EvalConfig
 from dsde.instance import problem_names
 from dsde.problem import Ca1Problem
 
-# Mean HV / std / #runs without a feasible solution / mean runtime [s] of the
-# authors' DSDE results in the repo (PlatEMO-2EVRPLDTW/Data/DSDE, 12 runs).
 REPO_HV = {
     "Ca1_23_15": (0.1358, 0.0002, 0, 38.2), "Ca1_35_15": (0.0728, 0.0001, 0, 29.4),
     "Ca1_64_15": (0.1374, 0.0015, 0, 36.9), "Ca1_23_30": (0.2420, 0.0144, 0, 113.9),
@@ -47,7 +33,6 @@ def _to_py(o):
 
 
 def human_routes(inst, r):
-    """1-based, readable description of a solution."""
     nd, ns = inst.num_dep, inst.num_sat
     trucks, cur = [], None
     for n in r["seq_sat"]:

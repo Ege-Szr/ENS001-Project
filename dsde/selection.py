@@ -1,18 +1,10 @@
-"""Environmental selection, archive and variation operators of DSDE.
-
-Ports of ``EnvironmentalSelection_M.m``, ``ArchiveUpdate.m`` and the PlatEMO
-utilities ``OperatorDE``, ``TournamentSelection``, ``UniformPoint``.
-"""
 from __future__ import annotations
-
 import numpy as np
-
 from .ndsort import nd_sort, nd_sort_mod
 
 
-# --------------------------------------------------------------- utilities
+
 def uniform_point(N, M):
-    """PlatEMO UniformPoint (Das-Dennis) - returns (W, N)."""
     from math import comb
     from itertools import combinations
     H1 = 1
@@ -32,7 +24,6 @@ def tournament_selection(rng, K, N, fitness):
 
 
 def operator_de(rng, lower, upper, P1, P2, P3, CR=1.0, F=0.5, proM=1.0, disM=20.0):
-    """DE/rand/1 (x1 + F (x2 - x3)) + polynomial mutation, PlatEMO OperatorDE."""
     P1, P2, P3 = (np.asarray(p, dtype=float) for p in (P1, P2, P3))
     N, D = P1.shape
     site = rng.random((N, D)) < CR
@@ -53,7 +44,6 @@ def operator_de(rng, lower, upper, P1, P2, P3, CR=1.0, F=0.5, proM=1.0, disM=20.
 
 
 def neighbor_sort(rng, objs, zmin, T=10):
-    """Pick two neighbours (by objective-direction cosine) for every parent."""
     v = objs - zmin
     with np.errstate(invalid="ignore", divide="ignore"):
         v = v / np.sqrt((v ** 2).sum(axis=1, keepdims=True))
@@ -65,20 +55,17 @@ def neighbor_sort(rng, objs, zmin, T=10):
     return nb[np.arange(len(v)), pick[:, 0]], nb[np.arange(len(v)), pick[:, 1]]
 
 
-# ------------------------------------------------- environmental selection
 def environmental_selection(pop, N, W, zmin, R, epsilon, FE, maxFE, D, rng):
     objs, cons, decs = pop.objs, pop.cons, pop.decs
     if FE > 0.8 * maxFE:
-        front, maxf = nd_sort(objs, cons, N)                    # strict CDP
+        front, maxf = nd_sort(objs, cons, N)                    
     elif R > D ** (1 / 3) / 2:
-        front, maxf = nd_sort(objs, None, N)                    # unconstrained
+        front, maxf = nd_sort(objs, None, N)                   
     else:
-        # dynamic constraint tolerance: CV(x) <= eps is treated as feasible
-        # (on a copy, the stored constraint values are not modified)
         c = cons.copy()
         cv = np.maximum(0, c).sum(axis=1)
         c[cv <= epsilon] = 0
-        front, maxf = nd_sort_mod(objs, c, N, decs, R)          # DSDN-CDP
+        front, maxf = nd_sort_mod(objs, c, N, decs, R)          
     front = _move(objs, front)
     for f in range(1, int(maxf) + 2):
         if (front <= f).sum() >= N:
@@ -92,7 +79,6 @@ def environmental_selection(pop, N, W, zmin, R, epsilon, FE, maxFE, D, rng):
 
 
 def _move(objs, front):
-    """First-front solutions whose f1+f2 exceeds 4x the best sum go to front 2."""
     front = front.copy()
     first = np.flatnonzero(front <= 1)
     if len(first) == 0:
@@ -150,9 +136,8 @@ def _last_selection(P1, P2, K, Z, zmin, rng):
     return choose
 
 
-# ----------------------------------------------------------------- archive
+
 def archive_update(pop, N, rng):
-    """Keep feasible non-dominated solutions, truncate by niche crowding."""
     pop = pop[pop.feasible_mask()]
     if len(pop) == 0:
         return pop

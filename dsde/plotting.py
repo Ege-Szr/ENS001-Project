@@ -1,20 +1,17 @@
-"""Route and convergence plots (matplotlib)."""
 from __future__ import annotations
-
 import matplotlib
+import matplotlib.pyplot as plt  
+import numpy as np  
 
 matplotlib.use("Agg")
-import matplotlib.pyplot as plt  # noqa: E402
-import numpy as np  # noqa: E402
 
 
 def plot_solution(inst, routes, objs, path, title=""):
     nd, ns = inst.num_dep, inst.num_sat
-    P1 = np.vstack([inst.coord_dep, inst.coord_sat])          # 1st-echelon nodes
-    P2 = np.vstack([inst.coord_sat, inst.coord_cus])          # 2nd-echelon nodes
+    P1 = np.vstack([inst.coord_dep, inst.coord_sat])          
+    P2 = np.vstack([inst.coord_sat, inst.coord_cus])          
     fig, ax = plt.subplots(figsize=(7, 7))
 
-    # 1st echelon (trucks): closed tours depot -> sats -> depot
     seq = routes["seq_sat"]
     trips, cur = [], None
     for n in seq:
@@ -27,7 +24,6 @@ def plot_solution(inst, routes, objs, path, title=""):
         pts = P1[t + [t[0]]]
         ax.plot(pts[:, 0], pts[:, 1], "--", color="#1f3b73", lw=1.8, zorder=2)
 
-    # 2nd echelon (drones): sat -> customers -> nearest sat
     route2, end_sat = routes["route2"], routes["end_sat"]
     pos = [i for i, n in enumerate(route2) if n < ns] + [len(route2)]
     cmap = plt.get_cmap("tab10")

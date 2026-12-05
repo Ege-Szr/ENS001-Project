@@ -1,22 +1,6 @@
-"""Genotype-to-route mapping (port of ``aimFcn6.m`` + ``instert_cus.m``).
-
-The genotype is a real vector x in [0,1]^D (D = 10):
-
-* x[0:6] : weights (softmax) of six customer features -> priority score
-* x[6:8] : phase parameters of a small sinusoidal dither on the score
-* x[8]   : local-search intensity (3 / 5 / 10 relocate passes)
-* x[9]   : unused by the decoder (kept for D = 10 as in the repo)
-
-Decoding = greedy cheapest insertion of customers (in priority order) into
-drone trips, a route-elimination step, a 1-0 intra-route relocate local
-search and the exact 1st-echelon construction (``insert_sat``).
-"""
 from __future__ import annotations
-
 import math
-
 import numpy as np
-
 from .evaluation import Evaluator
 
 EPS = np.finfo(float).eps
@@ -40,10 +24,9 @@ class Decoder:
         self.dem = dem
         self.load_sens = (5 + dem) ** 1.5 * self.min_dis
 
-    # ------------------------------------------------------------ features
     def priority(self, x):
         nc = self.inst.num_cus
-        w = self.ev.windows               # relaxed windows (as in data.Windows)
+        w = self.ev.windows              
 
         def norm1(v):
             return (v - v.min()) / (v.max() - v.min() + EPS)
@@ -72,10 +55,8 @@ class Decoder:
         idx = np.arange(1, nc + 1)
         score = score + 0.1 * np.sin(2 * np.pi * (idx / nc * phi1 + phi2))
         return score
-
-    # --------------------------------------------------------- instert_cus
+    
     def insert_customer(self, route, c, used_sats):
-        """Returns (route_new, cost, remain, need_new_route)."""
         ev = self.ev
         if not route:
             r, cost, rem = self.open_new_subroute(c, used_sats)
@@ -101,8 +82,6 @@ class Decoder:
         ns = self.inst.num_sat
         Emax = self.inst.E
         used = sorted(set(used_sats))
-        # data.remain_cus is never set by aimFcn6 (it sets remain_customers),
-        # so the centrality term is 0 and the coverage list is just [c].
         beta_cov = 0.12 if not used else 0.05
         best_score, best_s, best_rem = math.inf, 0, -1.0
         for phase, cand in enumerate((used, list(range(ns)))):
@@ -113,7 +92,7 @@ class Decoder:
                 if not ok or not math.isfinite(Es) or Es > Emax + 1e-9:
                     continue
                 is_new = (not used) or (s not in used)
-                cov_cnt = 1  # [s, c] is feasible (checked just above)
+                cov_cnt = 1  
                 score = (Es + self.pen_new_route + self.pen_new_sat * is_new
                          - beta_cov * cov_cnt - 1e-6 * rem)
                 if score < best_score:
@@ -122,7 +101,7 @@ class Decoder:
                 break
         return [best_s, c], best_score, best_rem
 
-    # ------------------------------------------------------------- decode
+   
     def decode(self, x):
         ev, inst = self.ev, self.inst
         ns, nc = inst.num_sat, inst.num_cus
@@ -133,7 +112,7 @@ class Decoder:
         routes = []
         used_sats = []
         while hold:
-            order = sorted(hold, key=lambda i: base[i])  # stable like MATLAB sort
+            order = sorted(hold, key=lambda i: base[i]) 
             inserted = False
             for cus_id in order[: min(MAX_TRY_PER_STEP, len(order))]:
                 c = cus_id + ns
@@ -157,7 +136,7 @@ class Decoder:
                 if inserted:
                     hold.remove(cus_id)
                     break
-            if not inserted:  # forced: open a (possibly infeasible) trip
+            if not inserted:  
                 cus_id = hold[0]
                 new_route, _, _, _ = self.insert_customer([], cus_id + ns, used_sats)
                 routes.append(new_route)
@@ -165,7 +144,7 @@ class Decoder:
                 hold.remove(cus_id)
 
         routes = self._remove_routes(routes, used_sats)
-        route2 = [n for r in routes for n in r]   # All_routes2 = [routes2_cell{:}]
+        route2 = [n for r in routes for n in r]   
         return self._local_search(route2, x)
 
     def _remove_routes(self, routes, used_sats):
@@ -229,7 +208,7 @@ class Decoder:
                         cand = cur[:i] + cur[i + 1:]
                         ins = new_pos if new_pos < i else new_pos - 1
                         cand = cand[:ins] + [node] + cand[ins:]
-                        if cand == cur:          # identical -> can never be better
+                        if cand == cur:         
                             continue
                         ss, a1, a2, cc = ev.full_eval(cand)
                         c5b = best[4][4]

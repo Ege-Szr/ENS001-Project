@@ -1,14 +1,5 @@
-"""Hypervolume as computed by PlatEMO's ``HV.m`` (used for the repo results).
-
-Objectives are scaled by ``1.1 * ref`` (ref = ``GetOptimum``, e.g. [30, 4]
-for 15 customers) with lower bound min(min(F), 0); points outside [0,1]^2 are
-dropped and the area dominated w.r.t. (1, 1) is returned.  Only feasible
-non-dominated solutions count (``Population.best``); NaN if there is none.
-"""
 from __future__ import annotations
-
 import numpy as np
-
 from .ndsort import nd_sort
 
 
