@@ -11,7 +11,8 @@ from .selection import (archive_update, environmental_selection, neighbor_sort,o
 
 @dataclass
 class DSDEConfig:
-    N: int = 20                 
+    N: int = 20      
+    maxFE: int = 2000     
     de_params: str = "repo"
     lambda_eps: float = 0.8     
     verbose: bool = False

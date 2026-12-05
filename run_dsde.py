@@ -104,7 +104,7 @@ def main():
     ap.add_argument("--theta", type=float, default=0.0, help="parcel preparation time [min]")
     ap.add_argument("--fix-truck-time", action="store_true",
                     help="use corrected truck arrival times instead of the repo behaviour")
-    ap.add_argument("--plot", action="store_true")
+    ap.add_argument("--plot", action="store_true", default=True)
     ap.add_argument("-v", "--verbose", action="store_true")
     ap.add_argument("-o", "--out", default="results")
     args = ap.parse_args()
