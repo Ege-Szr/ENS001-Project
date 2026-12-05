@@ -91,6 +91,44 @@ def one_run(job):
     return out
 
 
+EXCEL_HEADERS = {
+    "instance": "Örnek", "customers": "Müşteri", "depots": "Depo", "satellites": "Uydu",
+    "runs": "Koşu", "hv_mean": "HV ort.", "hv_std": "HV std", "hv_best": "HV en iyi",
+    "runs_without_feasible": "Uygun çözümsüz koşu", "best_f1": "En iyi f1", "best_f2": "En iyi f2",
+    "trucks": "Kamyon", "drones": "Dron", "pareto_solutions": "Pareto çözümleri (f1, f2)",
+    "time_mean_s": "Süre ort. (s)", "repo_hv_mean": "Yazarlar HV ort.", "repo_hv_std": "Yazarlar HV std",
+    "hv_diff_pct": "HV farkı (%)", "repo_time_s": "Yazarlar süre (s)",
+}
+
+
+def write_excel(rows, path):
+    try:
+        from openpyxl import Workbook
+        from openpyxl.styles import Alignment, Font, PatternFill
+        from openpyxl.utils import get_column_letter
+    except ImportError:
+        print("summary.xlsx için: pip install openpyxl")
+        return
+    wb = Workbook()
+    ws = wb.active
+    ws.title = "Özet"
+    keys = list(rows[0])
+    ws.append([EXCEL_HEADERS.get(k, k) for k in keys])
+    for r in rows:
+        ws.append([None if isinstance(r[k], float) and not np.isfinite(r[k]) else
+                   (round(float(r[k]), 4) if isinstance(r[k], (float, np.floating)) else r[k]) for k in keys])
+    for c in ws[1]:
+        c.font = Font(bold=True, color="FFFFFF")
+        c.fill = PatternFill("solid", fgColor="1F3B73")
+        c.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
+    for i, k in enumerate(keys, 1):
+        width = max(len(str(ws.cell(row=j, column=i).value or "")) for j in range(1, ws.max_row + 1))
+        ws.column_dimensions[get_column_letter(i)].width = min(max(10, width + 2), 45)
+    ws.row_dimensions[1].height = 32
+    ws.freeze_panes = "B2"
+    wb.save(path)
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("-i", "--instances", nargs="+",
@@ -151,6 +189,7 @@ def main():
         w.writeheader()
         for r in rows:
             w.writerow({k: (f"{v:.4f}" if isinstance(v, float) else v) for k, v in r.items()})
+    write_excel(rows, os.path.join(args.out, "summary.xlsx"))
     if args.plot:
         from dsde.plotting import plot_hv_comparison
         plot_hv_comparison(rows, os.path.join(args.out, "hv_comparison.png"))
