@@ -3,7 +3,8 @@ import argparse
 import csv
 import json
 import os
-from concurrent.futures import ProcessPoolExecutor
+import time
+from concurrent.futures import ProcessPoolExecutor, as_completed
 import numpy as np
 from dsde.algorithm import DSDEConfig, run_dsde
 from dsde.evaluation import EvalConfig
@@ -131,11 +132,10 @@ def write_excel(rows, path):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("-i", "--instances", nargs="+",
-                    default=["Ca1_23_15", "Ca1_35_15", "Ca1_64_15", "Ca1_23_30", "Ca1_35_30", "Ca1_64_30"],
+    ap.add_argument("-i", "--instances", nargs="+", default=["all"],
                     help=f"instance names or 'all' ({', '.join(problem_names())})")
     ap.add_argument("-r", "--runs", type=int, default=1, help="independent runs per instance (paper: 8)")
-    ap.add_argument("-w", "--workers", type=int, default=min(4, os.cpu_count() or 1), help="parallel processes")
+    ap.add_argument("-w", "--workers", type=int, default=os.cpu_count() or 1, help="parallel processes")
     ap.add_argument("--N", type=int, default=20, help="population size")
     ap.add_argument("--maxFE", type=int, default=2000, help="function evaluations")
     ap.add_argument("--seed", type=int, default=0)
@@ -150,11 +150,23 @@ def main():
 
     names = problem_names() if args.instances == ["all"] else args.instances
     jobs = [(n, r, args) for n in names for r in range(1, args.runs + 1)]
+    jobs.sort(key=lambda j: -int(j[0].split("_")[2]))
+    print(f"{len(names)} örnek x {args.runs} koşu = {len(jobs)} koşu, {args.workers} paralel iş", flush=True)
+    t_start = time.time()
+    outs = []
+
+    def done(o):
+        outs.append(o)
+        print(f"[{len(outs)}/{len(jobs)}] {o['instance']} koşu {o['run']} bitti  "
+              f"HV={o['hv_population']:.4f}  ({(time.time() - t_start) / 60:.1f} dk)", flush=True)
+
     if args.workers > 1:
         with ProcessPoolExecutor(args.workers) as ex:
-            outs = list(ex.map(one_run, jobs))
+            for f in as_completed([ex.submit(one_run, j) for j in jobs]):
+                done(f.result())
     else:
-        outs = [one_run(j) for j in jobs]
+        for j in jobs:
+            done(one_run(j))
 
     rows = []
     for n in names:
