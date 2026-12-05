@@ -90,6 +90,10 @@ def plot_hv_comparison(rows, path):
     fig, ax = plt.subplots(figsize=(max(6, 0.9 * len(names) + 2), 4.2))
     ax.bar(x - w / 2, np.nan_to_num(ours), w, yerr=ours_sd, capsize=3, color="#1f3b73", label="Bizim DSDE")
     ax.bar(x + w / 2, np.nan_to_num(ref), w, yerr=ref_sd, capsize=3, color="#e9a23b", label="Yazarlar (repo)")
+    top = np.nanmax(np.concatenate([ours, ref, [0.01]]))
+    for i in np.where(~np.isfinite(ours))[0]:
+        ax.text(x[i] - w / 2, top * 0.02, "uygun çözüm\nbulunamadı", rotation=90,
+                ha="center", va="bottom", fontsize=7, color="#1f3b73")
     ax.set_xticks(x)
     ax.set_xticklabels(names, rotation=45, ha="right")
     ax.set_ylabel("HV (ortalama ± std)")
