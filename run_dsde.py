@@ -93,10 +93,11 @@ def one_run(job):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("-i", "--instances", nargs="+", default=["Ca1_23_15"],
+    ap.add_argument("-i", "--instances", nargs="+",
+                    default=["Ca1_23_15", "Ca1_35_15", "Ca1_64_15", "Ca1_23_30", "Ca1_35_30", "Ca1_64_30"],
                     help=f"instance names or 'all' ({', '.join(problem_names())})")
     ap.add_argument("-r", "--runs", type=int, default=1, help="independent runs per instance (paper: 8)")
-    ap.add_argument("-w", "--workers", type=int, default=1, help="parallel processes")
+    ap.add_argument("-w", "--workers", type=int, default=min(4, os.cpu_count() or 1), help="parallel processes")
     ap.add_argument("--N", type=int, default=20, help="population size")
     ap.add_argument("--maxFE", type=int, default=2000, help="function evaluations")
     ap.add_argument("--seed", type=int, default=0)
