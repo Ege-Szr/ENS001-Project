@@ -28,8 +28,8 @@ def _to_py(o):
         return [_to_py(v) for v in o]
     if isinstance(o, (np.integer,)):
         return int(o)
-    if isinstance(o, (np.floating,)):
-        return float(o)
+    if isinstance(o, (float, np.floating)):
+        return float(o) if np.isfinite(o) else None
     return o
 
 
@@ -77,7 +77,7 @@ def one_run(job):
            "nondominated": sols, "history": _to_py(res.history)}
     os.makedirs(args.out, exist_ok=True)
     with open(os.path.join(args.out, f"{name}_run{run}.json"), "w") as fh:
-        json.dump(_to_py(out), fh, indent=1)
+        json.dump(_to_py(out), fh, indent=1, allow_nan=False)
     if args.plot and sols:
         from dsde.plotting import plot_convergence, plot_front, plot_solution
         best = min(sols, key=lambda s: s["f1"] + s["f2"])
