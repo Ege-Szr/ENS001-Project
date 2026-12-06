@@ -2,13 +2,15 @@ from __future__ import annotations
 import argparse
 import csv
 import json
+import math
 import os
 import time
 from concurrent.futures import ProcessPoolExecutor, as_completed
 import numpy as np
 from dsde.algorithm import DSDEConfig, run_dsde
 from dsde.evaluation import EvalConfig
-from dsde.instance import problem_names
+from dsde.instance import load_instance, problem_names
+from dsde.matrices import write_matrices
 from dsde.problem import Ca1Problem
 
 REPO_HV = {
@@ -53,12 +55,45 @@ def human_routes(inst, r):
     return {"trucks": trucks, "drones": drones}
 
 
+METHOD_LABEL = {"reloc": "DSDE", "sa": "DSDE+SA", "vns": "DSDE+VNS"}
+
+
+def ranksum_sign(a, b):
+    a = np.nan_to_num(np.asarray(a, dtype=float))
+    b = np.nan_to_num(np.asarray(b, dtype=float))
+    n1, n2 = len(a), len(b)
+    if n1 < 2 or n2 < 2:
+        return ""
+    allv = np.concatenate([a, b])
+    order = allv.argsort(kind="mergesort")
+    ranks = np.empty(len(allv))
+    sv = allv[order]
+    i = 0
+    while i < len(sv):
+        j = i
+        while j + 1 < len(sv) and sv[j + 1] == sv[i]:
+            j += 1
+        ranks[order[i:j + 1]] = (i + j) / 2 + 1
+        i = j + 1
+    U = ranks[:n1].sum() - n1 * (n1 + 1) / 2
+    n = n1 + n2
+    _, counts = np.unique(allv, return_counts=True)
+    var = n1 * n2 / 12 * ((n + 1) - (counts ** 3 - counts).sum() / (n * (n - 1)))
+    if var <= 0:
+        return "="
+    z = (U - n1 * n2 / 2) / np.sqrt(var)
+    p = math.erfc(abs(z) / math.sqrt(2))
+    if p >= 0.05:
+        return "="
+    return "+" if z > 0 else "-"
+
+
 def one_run(job):
-    name, run, args = job
+    name, run, method, args = job
     seed = args.seed + 1000 * run
     rng = np.random.default_rng(seed)
     ecfg = EvalConfig(theta=args.theta, repo_compat_truck_time=not args.fix_truck_time)
-    prob = Ca1Problem(name, maxFE=args.maxFE, rng=rng, eval_cfg=ecfg)
+    prob = Ca1Problem(name, maxFE=args.maxFE, rng=rng, eval_cfg=ecfg, ls_method=method, ls_seed=seed + 7)
     res = run_dsde(prob, DSDEConfig(N=args.N, maxFE=args.maxFE, de_params=args.de_params,
                                     verbose=args.verbose), rng)
     arch = res.archive
@@ -72,21 +107,24 @@ def one_run(job):
         sols.append({"f1": float(arch.tobjs[i, 0]), "f2": float(arch.tobjs[i, 1]),
                      "routes_0based": _to_py(arch.routes[i]),
                      "routes": human_routes(prob.inst, arch.routes[i])})
-    out = {"instance": name, "run": run, "seed": seed, "hv_population": res.hv_population,
+    tag = f"{name}_{METHOD_LABEL[method].replace('+', '_')}_run{run}"
+    out = {"instance": name, "method": method, "run": run, "seed": seed,
+           "ls_gain_pct": float(np.mean(prob.decoder.ls_gain)) if prob.decoder.ls_gain else 0.0,
+           "hv_population": res.hv_population,
            "hv_archive": res.hv_archive, "runtime_s": res.runtime,
            "nondominated": sols, "history": _to_py(res.history)}
     os.makedirs(args.out, exist_ok=True)
-    with open(os.path.join(args.out, f"{name}_run{run}.json"), "w") as fh:
+    with open(os.path.join(args.out, f"{tag}.json"), "w") as fh:
         json.dump(_to_py(out), fh, indent=1, allow_nan=False)
     if args.plot and sols:
         from dsde.plotting import plot_convergence, plot_front, plot_solution
         best = min(sols, key=lambda s: s["f1"] + s["f2"])
         plot_solution(prob.inst, best["routes_0based"], (best["f1"], best["f2"]),
-                      os.path.join(args.out, f"{name}_run{run}_routes.png"), f"DSDE on {name}")
+                      os.path.join(args.out, f"{tag}_routes.png"), f"{METHOD_LABEL[method]} - {name}")
         plot_front([[s["f1"], s["f2"]] for s in sols],
-                   os.path.join(args.out, f"{name}_run{run}_front.png"), f"Non-dominated set, {name}")
-        plot_convergence(res.history, os.path.join(args.out, f"{name}_run{run}_hv.png"), name)
-    print(f"{name:11s} run {run}: HV {res.hv_population:.4f} (archive {res.hv_archive:.4f})  "
+                   os.path.join(args.out, f"{tag}_front.png"), f"Pareto çözümleri, {METHOD_LABEL[method]} - {name}")
+        plot_convergence(res.history, os.path.join(args.out, f"{tag}_hv.png"), f"{METHOD_LABEL[method]} - {name}")
+    print(f"{name:11s} {METHOD_LABEL[method]:9s} run {run}: HV {res.hv_population:.4f} (archive {res.hv_archive:.4f})  "
           f"ND {[(round(s['f1'], 2), round(s['f2'], 3)) for s in sols]}  {res.runtime:.1f}s",
           flush=True)
     return out
@@ -98,11 +136,30 @@ EXCEL_HEADERS = {
     "runs_without_feasible": "Uygun çözümsüz koşu", "best_f1": "En iyi f1", "best_f2": "En iyi f2",
     "trucks": "Kamyon", "drones": "Dron", "pareto_solutions": "Pareto çözümleri (f1, f2)",
     "time_mean_s": "Süre ort. (s)", "repo_hv_mean": "Yazarlar HV ort.", "repo_hv_std": "Yazarlar HV std",
-    "hv_diff_pct": "HV farkı (%)", "repo_time_s": "Yazarlar süre (s)",
+    "hv_diff_pct": "HV farkı (%)", "repo_time_s": "Yazarlar süre (s)", "method": "Yöntem",
+    "ls_gain_pct": "Rötuş kazancı (%)", "test_vs_dsde": "DSDE'ye göre (+ iyi, - kötü, = fark yok)",
 }
 
 
-def write_excel(rows, path):
+def _style_header(ws, Alignment, Font, PatternFill, get_column_letter):
+    for c in ws[1]:
+        c.font = Font(bold=True, color="FFFFFF")
+        c.fill = PatternFill("solid", fgColor="1F3B73")
+        c.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
+    for i in range(1, ws.max_column + 1):
+        width = max(len(str(ws.cell(row=j, column=i).value or "")) for j in range(1, ws.max_row + 1))
+        ws.column_dimensions[get_column_letter(i)].width = min(max(10, width + 2), 45)
+    ws.row_dimensions[1].height = 32
+    ws.freeze_panes = "B2"
+
+
+def _cell(v):
+    if isinstance(v, (float, np.floating)):
+        return round(float(v), 4) if np.isfinite(v) else None
+    return v
+
+
+def write_excel(rows, path, names=None, methods=None):
     try:
         from openpyxl import Workbook
         from openpyxl.styles import Alignment, Font, PatternFill
@@ -116,17 +173,29 @@ def write_excel(rows, path):
     keys = list(rows[0])
     ws.append([EXCEL_HEADERS.get(k, k) for k in keys])
     for r in rows:
-        ws.append([None if isinstance(r[k], float) and not np.isfinite(r[k]) else
-                   (round(float(r[k]), 4) if isinstance(r[k], (float, np.floating)) else r[k]) for k in keys])
-    for c in ws[1]:
-        c.font = Font(bold=True, color="FFFFFF")
-        c.fill = PatternFill("solid", fgColor="1F3B73")
-        c.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
-    for i, k in enumerate(keys, 1):
-        width = max(len(str(ws.cell(row=j, column=i).value or "")) for j in range(1, ws.max_row + 1))
-        ws.column_dimensions[get_column_letter(i)].width = min(max(10, width + 2), 45)
-    ws.row_dimensions[1].height = 32
-    ws.freeze_panes = "B2"
+        ws.append([_cell(r[k]) for k in keys])
+    _style_header(ws, Alignment, Font, PatternFill, get_column_letter)
+    if names and methods and len(methods) > 1:
+        ws2 = wb.create_sheet("Karşılaştırma")
+        labels = [METHOD_LABEL[m] for m in methods]
+        ws2.append(["Örnek"] + [f"{l} HV" for l in labels] + ["Yazarlar HV"] + [f"{l} süre (s)" for l in labels]
+                   + [f"{l} rötuş kazancı (%)" for l in labels[1:]] + [f"{l} vs DSDE" for l in labels[1:]]
+                   + ["En iyi yöntem"])
+        green = PatternFill("solid", fgColor="C6EFCE")
+        for n in names:
+            rr = {r["method"]: r for r in rows if r["instance"] == n}
+            hvs = [rr[l]["hv_mean"] for l in labels]
+            fin = [h if np.isfinite(h) else -1 for h in hvs]
+            best_i = int(np.argmax(fin)) if max(fin) >= 0 else None
+            tie = best_i is not None and sum(abs(f - fin[best_i]) < 1e-4 for f in fin) > 1
+            ws2.append([n] + [_cell(h) for h in hvs] + [_cell(rr[labels[0]]["repo_hv_mean"])]
+                       + [_cell(rr[l]["time_mean_s"]) for l in labels]
+                       + [_cell(rr[l]["ls_gain_pct"]) for l in labels[1:]]
+                       + [rr[l]["test_vs_dsde"] for l in labels[1:]]
+                       + ["uygun çözüm yok" if best_i is None else ("eşit" if tie else labels[best_i])])
+            if best_i is not None and not tie:
+                ws2.cell(row=ws2.max_row, column=2 + best_i).fill = green
+        _style_header(ws2, Alignment, Font, PatternFill, get_column_letter)
     wb.save(path)
 
 
@@ -143,21 +212,28 @@ def main():
     ap.add_argument("--theta", type=float, default=0.0, help="parcel preparation time [min]")
     ap.add_argument("--fix-truck-time", action="store_true",
                     help="use corrected truck arrival times instead of the repo behaviour")
+    ap.add_argument("--ls", choices=["reloc", "sa", "vns", "all"], default="all",
+                    help="rötuş yöntemi: reloc (orijinal DSDE), sa, vns veya all (üçü)")
     ap.add_argument("--plot", action="store_true", default=True)
     ap.add_argument("-v", "--verbose", action="store_true")
     ap.add_argument("-o", "--out", default="results")
     args = ap.parse_args()
 
     names = problem_names() if args.instances == ["all"] else args.instances
-    jobs = [(n, r, args) for n in names for r in range(1, args.runs + 1)]
+    methods = ["reloc", "sa", "vns"] if args.ls == "all" else [args.ls]
+    os.makedirs(os.path.join(args.out, "matrisler"), exist_ok=True)
+    for n in names:
+        write_matrices(load_instance(n), os.path.join(args.out, "matrisler", f"{n}_matris.xlsx"))
+    jobs = [(n, r, m, args) for n in names for m in methods for r in range(1, args.runs + 1)]
     jobs.sort(key=lambda j: -int(j[0].split("_")[2]))
-    print(f"{len(names)} örnek x {args.runs} koşu = {len(jobs)} koşu, {args.workers} paralel iş", flush=True)
+    print(f"{len(names)} örnek x {len(methods)} yöntem x {args.runs} koşu = {len(jobs)} koşu, "
+          f"{args.workers} paralel iş", flush=True)
     t_start = time.time()
     outs = []
 
     def done(o):
         outs.append(o)
-        print(f"[{len(outs)}/{len(jobs)}] {o['instance']} koşu {o['run']} bitti  "
+        print(f"[{len(outs)}/{len(jobs)}] {o['instance']} {METHOD_LABEL[o['method']]} koşu {o['run']} bitti  "
               f"HV={o['hv_population']:.4f}  ({(time.time() - t_start) / 60:.1f} dk)", flush=True)
 
     if args.workers > 1:
@@ -169,9 +245,10 @@ def main():
             done(one_run(j))
 
     rows = []
-    for n in names:
-        o = [x for x in outs if x["instance"] == n]
+    for n, m in [(n, m) for n in names for m in methods]:
+        o = sorted([x for x in outs if x["instance"] == n and x["method"] == m], key=lambda x: x["run"])
         hv = np.array([x["hv_population"] for x in o], dtype=float)
+        base = [x["hv_population"] for x in outs if x["instance"] == n and x["method"] == "reloc"]
         ref = REPO_HV.get(n, (np.nan,) * 4)
         _, ds, nc = n.split("_")
         sols = [s for x in o for s in x["nondominated"]]
@@ -180,7 +257,8 @@ def main():
                          if not any(t["f1"] <= s["f1"] and t["f2"] <= s["f2"]
                                     and (t["f1"] < s["f1"] or t["f2"] < s["f2"]) for t in sols)})
         hv_mean = np.nanmean(hv) if np.isfinite(hv).any() else np.nan
-        rows.append({"instance": n, "customers": int(nc), "depots": int(ds[0]), "satellites": int(ds[1]),
+        rows.append({"instance": n, "method": METHOD_LABEL[m],
+                     "customers": int(nc), "depots": int(ds[0]), "satellites": int(ds[1]),
                      "runs": len(o),
                      "hv_mean": hv_mean,
                      "hv_std": np.nanstd(hv) if np.isfinite(hv).any() else np.nan,
@@ -192,6 +270,8 @@ def main():
                      "drones": len(best["routes"]["drones"]) if best else "",
                      "pareto_solutions": " ; ".join(f"({a}, {b})" for a, b in pareto),
                      "time_mean_s": np.mean([x["runtime_s"] for x in o]),
+                     "ls_gain_pct": np.mean([x["ls_gain_pct"] for x in o]),
+                     "test_vs_dsde": "" if m == "reloc" else ranksum_sign(hv, base),
                      "repo_hv_mean": ref[0], "repo_hv_std": ref[1],
                      "hv_diff_pct": (hv_mean - ref[0]) / ref[0] * 100 if np.isfinite(hv_mean) and ref[0] else np.nan,
                      "repo_time_s": ref[3]})
@@ -201,13 +281,13 @@ def main():
         w.writeheader()
         for r in rows:
             w.writerow({k: (f"{v:.4f}" if isinstance(v, float) else v) for k, v in r.items()})
-    write_excel(rows, os.path.join(args.out, "summary.xlsx"))
+    write_excel(rows, os.path.join(args.out, "summary.xlsx"), names, methods)
     if args.plot:
         from dsde.plotting import plot_hv_comparison
         plot_hv_comparison(rows, os.path.join(args.out, "hv_comparison.png"))
-    print("\ninstance     runs  HV mean (std)      repo HV mean (std)   best (f1, f2)      trucks drones  time[s]")
+    print("\ninstance    method     runs  HV mean (std)      repo HV mean (std)   best (f1, f2)      trucks drones  time[s]")
     for r in rows:
-        print(f"{r['instance']:11s} {r['runs']:4d}  {r['hv_mean']:.4f} ({r['hv_std']:.4f})    "
+        print(f"{r['instance']:11s} {r['method']:9s} {r['runs']:4d}  {r['hv_mean']:.4f} ({r['hv_std']:.4f})    "
               f"{r['repo_hv_mean']:.4f} ({r['repo_hv_std']:.4f})      "
               f"({r['best_f1']:.2f}, {r['best_f2']:.3f})   {r['trucks']!s:>6} {r['drones']!s:>6}  {r['time_mean_s']:.1f}")
 

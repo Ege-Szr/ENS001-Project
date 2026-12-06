@@ -51,7 +51,7 @@ class Ca1Problem:
     D = 10
 
     def __init__(self, name="Ca1_23_15", maxFE=2000, rng=None, eval_cfg: EvalConfig | None = None,
-                 inst: Instance | None = None):
+                 inst: Instance | None = None, ls_method: str = "reloc", ls_seed=None):
         self.inst = inst or load_instance(name)
         self.name = name
         self.maxFE = maxFE
@@ -60,7 +60,8 @@ class Ca1Problem:
         self.lower = np.zeros(self.D)
         self.upper = np.ones(self.D)
         self.ev = Evaluator(self.inst, eval_cfg)
-        self.decoder = Decoder(self.ev)
+        self.ls_method = ls_method
+        self.decoder = Decoder(self.ev, ls_method, np.random.default_rng(ls_seed))
         self.elite = 0.5 * np.ones(self.D)
         self.start_time = self.inst.windows0[:, 0].copy()
         self.end_time = self.inst.windows0[:, 1].copy()

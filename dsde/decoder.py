@@ -2,6 +2,7 @@ from __future__ import annotations
 import math
 import numpy as np
 from .evaluation import Evaluator
+from .local_search import ls_sa, ls_vns
 
 EPS = np.finfo(float).eps
 MAX_TRY_PER_STEP = 20
@@ -9,8 +10,12 @@ MAX_REMOVE_TRY = 3
 
 
 class Decoder:
-    def __init__(self, ev: Evaluator):
+    def __init__(self, ev: Evaluator, ls_method: str = "reloc", rng=None, ls_eval_per_iter: int = 10):
         self.ev = ev
+        self.ls_method = ls_method.lower()
+        self.rng = rng if rng is not None else np.random.default_rng()
+        self.ls_eval_per_iter = ls_eval_per_iter
+        self.ls_gain = []
         inst = ev.inst
         self.inst = inst
         ns, nc = inst.num_sat, inst.num_cus
@@ -195,7 +200,17 @@ class Decoder:
             return 0.0, 0.0, (0.0,) * 5, {"seq_sat": [], "route2": [], "end_sat": []}
 
         seq_sat, o1, o2, cons = ev.full_eval(route2)
-        best = (route2, seq_sat, o1, o2, cons)
+        if self.ls_method in ("sa", "vns"):
+            S0 = {"route": route2, "seq_sat": seq_sat, "o1": o1, "o2": o2, "cons": cons}
+            budget = self.ls_eval_per_iter * n_iter
+            if self.ls_method == "sa":
+                Sb = ls_sa(S0, ev, ns, budget, self.rng)
+            else:
+                Sb = ls_vns(S0, ev, ns, budget, self.rng)
+            best = (Sb["route"], Sb["seq_sat"], Sb["o1"], Sb["o2"], Sb["cons"])
+            n_iter = 0
+        else:
+            best = (route2, seq_sat, o1, o2, cons)
         for _ in range(n_iter):
             improved = False
             cur = best[0]
@@ -222,6 +237,8 @@ class Decoder:
                     break
             if not improved:
                 break
+        f0, f1 = o1 + o2, best[2] + best[3]
+        self.ls_gain.append((f0 - f1) / f0 * 100 if f0 > 0 and best[4][4] <= cons[4] + 1e-9 else 0.0)
         route2, seq_sat, o1, o2, cons = best
         end_sat = []
         for s0, s1 in ev.subroutes(route2):

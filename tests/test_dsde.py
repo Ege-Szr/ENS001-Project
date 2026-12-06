@@ -39,3 +39,15 @@ if __name__ == "__main__":
     for f in [test_all_ca1_instances_load, test_decoder_strict_windows_matches_paper_table6, test_short_dsde_run]:
         f()
         print("ok", f.__name__)
+
+
+def test_ls_neighbors_keep_customers():
+    import numpy as np
+    from dsde.local_search import neighbor
+    rng = np.random.default_rng(0)
+    route = [0, 3, 4, 5, 1, 6, 7, 2, 8]
+    for k in range(1, 6):
+        for _ in range(50):
+            new, ok = neighbor(route, 3, k, rng)
+            assert sorted(n for n in new if n >= 3) == [3, 4, 5, 6, 7, 8]
+            assert new[0] < 3

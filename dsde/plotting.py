@@ -80,25 +80,36 @@ def plot_convergence(history, path, title=""):
 
 
 def plot_hv_comparison(rows, path):
-    names = [r["instance"] for r in rows]
-    ours = np.array([r["hv_mean"] for r in rows], dtype=float)
-    ours_sd = np.nan_to_num(np.array([r["hv_std"] for r in rows], dtype=float))
-    ref = np.array([r["repo_hv_mean"] for r in rows], dtype=float)
-    ref_sd = np.nan_to_num(np.array([r["repo_hv_std"] for r in rows], dtype=float))
+    names = list(dict.fromkeys(r["instance"] for r in rows))
+    labels = list(dict.fromkeys(r.get("method", "Bizim DSDE") for r in rows))
+    colors = ["#1f3b73", "#3a8fb7", "#7bb662", "#b5546b"]
+
+    def get(n, l, key):
+        for r in rows:
+            if r["instance"] == n and r.get("method", "Bizim DSDE") == l:
+                return float(r[key])
+        return np.nan
+
+    series = [(l, [get(n, l, "hv_mean") for n in names], [get(n, l, "hv_std") for n in names], colors[k % 4])
+              for k, l in enumerate(labels)]
+    series.append(("Yazarlar (repo)", [get(n, labels[0], "repo_hv_mean") for n in names],
+                   [get(n, labels[0], "repo_hv_std") for n in names], "#e9a23b"))
     x = np.arange(len(names))
-    w = 0.38
-    fig, ax = plt.subplots(figsize=(max(6, 0.9 * len(names) + 2), 4.2))
-    ax.bar(x - w / 2, np.nan_to_num(ours), w, yerr=ours_sd, capsize=3, color="#1f3b73", label="Bizim DSDE")
-    ax.bar(x + w / 2, np.nan_to_num(ref), w, yerr=ref_sd, capsize=3, color="#e9a23b", label="Yazarlar (repo)")
-    top = np.nanmax(np.concatenate([ours, ref, [0.01]]))
-    for i in np.where(~np.isfinite(ours))[0]:
-        ax.text(x[i] - w / 2, top * 0.02, "uygun çözüm\nbulunamadı", rotation=90,
-                ha="center", va="bottom", fontsize=7, color="#1f3b73")
+    w = 0.8 / len(series)
+    fig, ax = plt.subplots(figsize=(max(6, (0.5 + 0.35 * len(series)) * len(names) + 2), 4.6))
+    top = np.nanmax([v for _, m, _, _ in series for v in m] + [0.01])
+    for k, (lab, m, sd, col) in enumerate(series):
+        m, sd = np.array(m), np.nan_to_num(np.array(sd))
+        pos = x - 0.4 + w * (k + 0.5)
+        ax.bar(pos, np.nan_to_num(m), w, yerr=sd, capsize=2, color=col, label=lab)
+        for i in np.where(~np.isfinite(m))[0]:
+            ax.text(pos[i], top * 0.02, "uygun çözüm\nbulunamadı", rotation=90,
+                    ha="center", va="bottom", fontsize=6, color=col)
     ax.set_xticks(x)
     ax.set_xticklabels(names, rotation=45, ha="right")
     ax.set_ylabel("HV (ortalama ± std)")
     ax.set_title("Ca1 örneklerinde HV karşılaştırması")
-    ax.legend()
+    ax.legend(fontsize=8)
     ax.grid(axis="y", alpha=0.25)
     fig.tight_layout()
     fig.savefig(path, dpi=150)

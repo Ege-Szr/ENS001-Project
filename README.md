@@ -44,14 +44,15 @@ python tests/test_dsde.py
 
 | Parametre | Varsayılan | Açıklama |
 |---|---|---|
-| `-i` | `Ca1_23_15` | Örnek adları ya da `all` (12 Ca1 örneği) |
+| `-i` | `all` | Örnek adları ya da `all` (12 Ca1 örneği) |
 | `-r` | 1 | Örnek başına bağımsız koşu (makalede 8) |
-| `-w` | 1 | Paralel süreç sayısı |
+| `-w` | işlemci sayısı | Paralel süreç sayısı |
+| `--ls` | `all` | Rötuş yöntemi: `reloc` (orijinal DSDE), `sa`, `vns` ya da `all` (üçü) |
 | `--N` / `--maxFE` | 20 / 2000 | Popülasyon / değerlendirme bütçesi (makaledeki gibi) |
 | `--de-params` | `repo` | `repo`: CR, F, proM, disM her nesil rastgele (DSDE.m); `paper`: CR=1, F=0.5 |
 | `--theta` | 0 | Uyduda koli hazırlama süresi θ (dk). Makalede kıyaslamalar θ=0 ile |
 | `--fix-truck-time` | kapalı | Kamyon varış zamanlarında repodaki hatayı düzeltir (aşağıya bakın) |
-| `--plot` | kapalı | Rota, Pareto kümesi ve HV yakınsama grafikleri |
+| `--plot` | açık | Rota, Pareto kümesi ve HV yakınsama grafikleri |
 
 Örnek adı `Ca1_<depo><uydu>_<müşteri>` biçimindedir: `Ca1_23_15` = 2 depo,
 3 uydu, 15 müşteri. Veri dosyaları `data/Ca1/` altında (repodaki `Instance/`
@@ -63,6 +64,38 @@ klasöründen alındı).
   rotaları okunur biçimde, ör. `S2 -> C5 -> C9 -> S1`), nesil geçmişi
 * `<örnek>_run<k>_routes.png`, `_front.png`, `_hv.png`: grafikler (`--plot` ile)
 * `summary.csv`: örnek başına ortalama HV, yazarların repodaki HV'si ile birlikte
+
+## DSDE+SA ve DSDE+VNS
+
+Decoder'ın rötuş (yerel arama) adımı üç şekilde yapılabiliyor; DSDE'nin geri
+kalanı (HDE, dinamik kısıt toleransı, niş seçimi) üçünde de aynı:
+
+| Sürüm | Rötuş |
+|---|---|
+| DSDE | Orijinal: aynı rota içinde taşıma, ilk iyileşmede durur |
+| DSDE+SA | Benzetimli tavlama: daha kötü planı sıcaklığa bağlı olasılıkla kabul eder |
+| DSDE+VNS | Değişken komşuluk araması: takılınca daha büyük hamle türüne geçer |
+
+SA ve VNS aynı beş hamleyi kullanır (`dsde/local_search.py`): rota içi taşıma,
+rota içi yer değiştirme, rota içi 2-opt, rotalar arası taşıma (boşalan dron
+seferi silinir) ve rotalar arası takas. İkisi de aynı başlangıç planından ve
+aynı bütçeyle (x[8]'e göre 30, 50 ya da 100 plan değerlendirmesi) başlar.
+Karşılaştırma kuralı her yerde aynı: önce toplam kısıt ihlali, eşitse f1 + f2.
+SA kısıt ihlalini artıran planı kabul etmez. Aynı koşu numarasında üç sürüm de
+aynı başlangıç popülasyonunu kullanır.
+
+`summary.xlsx` içindeki **Karşılaştırma** sayfasında her örnek için üç sürümün
+ve yazarların HV değeri, süreler, rötuş kazancı (rötuşun planı yüzde kaç
+iyileştirdiği) ve Wilcoxon sıra toplamı testinin sonucu (DSDE'ye göre `+` daha
+iyi, `-` daha kötü, `=` fark yok; en az 2 koşu gerekir) yer alır.
+
+## Mesafe ve süre matrisleri
+
+Her örnek için `matrisler/<örnek>_matris.xlsx` dosyası yazılır: düğümler,
+mesafe (km = koordinat farkı / 10), kamyon süresi (60·d/30 dk), dron süresi
+(60·d/10 dk) ve kademeli süre matrisi (depo/uydu arası kamyon, müşteri içeren
+yaylar dron, izin verilmeyen yaylar "–"). Değerler Excel'deki formüllü matrisle
+aynıdır.
 
 ## Kod yapısı ve MATLAB karşılıkları
 
