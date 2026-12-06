@@ -24,6 +24,40 @@ Kod, yazarların MATLAB/PlatEMO reposundan satır satır Python'a taşındı:
   * `f1` = aktivasyon maliyeti = 12.5 · (kamyon turu) + 3.36 · (dron turu)
   * `f2` = operasyon maliyeti = kamyon mesafe maliyeti + dron enerji maliyeti
 
+## Arayüz
+
+Tarayıcıda çalışan, kurulum gerektirmeyen bir arayüz var. Proje klasöründe:
+
+```bash
+python arayuz.py
+```
+
+Tarayıcıda `index.html` açılır. Algoritma tarayıcıda, `dsde/` klasöründeki Python kodunun aynısıyla
+çalışır ([Pyodide](https://pyodide.org), `web/pyodide/` içinde; internet gerekmez). Sekmeler:
+
+| Sekme | İçerik |
+|---|---|
+| Problem ve Veri | Örnek haritası, amaç fonksiyonları, kısıtlar, Tablo 2 parametreleri, mesafe/süre matrisleri (CSV indirilebilir) |
+| DSDE (makale) / DSDE+SA / DSDE+VNS | Rota haritası ve animasyonu, kamyon turları, dron seferleri (talep, enerji), Pareto çözümleri, Pareto cephesi, HV yakınsaması |
+| Karşılaştırma | Üç yöntemin aynı koşudaki sonuçları yan yana |
+| Deney sonuçları | 12 Ca1 örneğinde önceden hesaplanmış sonuçlar (`web/data/deney.json`) |
+| Hakkında | Yöntemler ve kaynaklar |
+
+Tarayıcıdaki Python bilgisayardakinden yaklaşık 2–3 kat yavaş: 15 müşterili örnekte üç yöntem birlikte
+yaklaşık 40 saniye sürer. 50 ve 100 müşterili örneklerin sonuçları *Deney sonuçları* sekmesindedir.
+Bu sekmenin verisini yenilemek için:
+
+```bash
+python run_dsde.py -r 8
+```
+
+```bash
+python web/deney_verisi.py results
+```
+
+Sayfa doğrudan dosyadan (`file://`) açılırsa tarayıcı Python'u yükleyemez; `arayuz.py` ile ya da
+GitHub Pages üzerinden açılmalıdır.
+
 ## Kurulum ve çalıştırma
 
 ```bash

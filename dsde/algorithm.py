@@ -32,7 +32,7 @@ def _overall_cv(cons):
     return np.maximum(0, cons).sum(axis=1)
 
 
-def run_dsde(problem: Ca1Problem, cfg: DSDEConfig | None = None, rng=None) -> DSDEResult:
+def run_dsde(problem: Ca1Problem, cfg: DSDEConfig | None = None, rng=None, on_gen=None) -> DSDEResult:
     cfg = cfg or DSDEConfig()
     rng = rng or problem.rng
     problem.maxFE = cfg.maxFE
@@ -97,6 +97,8 @@ def run_dsde(problem: Ca1Problem, cfg: DSDEConfig | None = None, rng=None) -> DS
         hist["eps"].append(float(eps))
         hist["R"].append(float(R))
         hist["n_archive"].append(len(archive))
+        if on_gen is not None:
+            on_gen(gen, problem.FE, cfg.maxFE, hv)
         if cfg.verbose and gen % 10 == 0:
             print(f"  gen {gen:3d}  FE {problem.FE:5d}  HV {hv:.4f}  eps {eps:.3f}  "
                   f"R {R:.3f}  |archive| {len(archive)}")
