@@ -35,8 +35,8 @@ def main():
     port = free_port()
     srv = http.server.ThreadingHTTPServer(("127.0.0.1", port), Handler)
     url = f"http://127.0.0.1:{port}/index.html"
-    print(f"Arayüz açılıyor: {url}")
-    print("Kapatmak için bu pencerede Ctrl+C'ye basın.")
+    print(f"Opening the interface: {url}")
+    print("Press Ctrl+C in this window to stop.")
     threading.Timer(0.8, lambda: webbrowser.open(url)).start()
     try:
         srv.serve_forever()

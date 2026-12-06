@@ -122,7 +122,7 @@ def one_run(job):
         plot_solution(prob.inst, best["routes_0based"], (best["f1"], best["f2"]),
                       os.path.join(args.out, f"{tag}_routes.png"), f"{METHOD_LABEL[method]} - {name}")
         plot_front([[s["f1"], s["f2"]] for s in sols],
-                   os.path.join(args.out, f"{tag}_front.png"), f"Pareto çözümleri, {METHOD_LABEL[method]} - {name}")
+                   os.path.join(args.out, f"{tag}_front.png"), f"Pareto solutions, {METHOD_LABEL[method]} - {name}")
         plot_convergence(res.history, os.path.join(args.out, f"{tag}_hv.png"), f"{METHOD_LABEL[method]} - {name}")
     print(f"{name:11s} {METHOD_LABEL[method]:9s} run {run}: HV {res.hv_population:.4f} (archive {res.hv_archive:.4f})  "
           f"ND {[(round(s['f1'], 2), round(s['f2'], 3)) for s in sols]}  {res.runtime:.1f}s",
@@ -131,13 +131,13 @@ def one_run(job):
 
 
 EXCEL_HEADERS = {
-    "instance": "Örnek", "customers": "Müşteri", "depots": "Depo", "satellites": "Uydu",
-    "runs": "Koşu", "hv_mean": "HV ort.", "hv_std": "HV std", "hv_best": "HV en iyi",
-    "runs_without_feasible": "Uygun çözümsüz koşu", "best_f1": "En iyi f1", "best_f2": "En iyi f2",
-    "trucks": "Kamyon", "drones": "Dron", "pareto_solutions": "Pareto çözümleri (f1, f2)",
-    "time_mean_s": "Süre ort. (s)", "repo_hv_mean": "Yazarlar HV ort.", "repo_hv_std": "Yazarlar HV std",
-    "hv_diff_pct": "HV farkı (%)", "repo_time_s": "Yazarlar süre (s)", "method": "Yöntem",
-    "ls_gain_pct": "Rötuş kazancı (%)", "test_vs_dsde": "DSDE'ye göre (+ iyi, - kötü, = fark yok)",
+    "instance": "Instance", "customers": "Customers", "depots": "Depots", "satellites": "Satellites",
+    "runs": "Runs", "hv_mean": "HV mean", "hv_std": "HV std", "hv_best": "HV best",
+    "runs_without_feasible": "Runs without feasible solution", "best_f1": "Best f1", "best_f2": "Best f2",
+    "trucks": "Trucks", "drones": "Drones", "pareto_solutions": "Pareto solutions (f1, f2)",
+    "time_mean_s": "Mean time (s)", "repo_hv_mean": "Authors HV mean", "repo_hv_std": "Authors HV std",
+    "hv_diff_pct": "HV difference (%)", "repo_time_s": "Authors time (s)", "method": "Method",
+    "ls_gain_pct": "Local search gain (%)", "test_vs_dsde": "vs DSDE (+ better, - worse, = no difference)",
 }
 
 
@@ -165,22 +165,22 @@ def write_excel(rows, path, names=None, methods=None):
         from openpyxl.styles import Alignment, Font, PatternFill
         from openpyxl.utils import get_column_letter
     except ImportError:
-        print("summary.xlsx için: pip install openpyxl")
+        print("summary.xlsx needs: pip install openpyxl")
         return
     wb = Workbook()
     ws = wb.active
-    ws.title = "Özet"
+    ws.title = "Summary"
     keys = list(rows[0])
     ws.append([EXCEL_HEADERS.get(k, k) for k in keys])
     for r in rows:
         ws.append([_cell(r[k]) for k in keys])
     _style_header(ws, Alignment, Font, PatternFill, get_column_letter)
     if names and methods and len(methods) > 1:
-        ws2 = wb.create_sheet("Karşılaştırma")
+        ws2 = wb.create_sheet("Comparison")
         labels = [METHOD_LABEL[m] for m in methods]
-        ws2.append(["Örnek"] + [f"{l} HV" for l in labels] + ["Yazarlar HV"] + [f"{l} süre (s)" for l in labels]
-                   + [f"{l} rötuş kazancı (%)" for l in labels[1:]] + [f"{l} vs DSDE" for l in labels[1:]]
-                   + ["En iyi yöntem"])
+        ws2.append(["Instance"] + [f"{l} HV" for l in labels] + ["Authors HV"] + [f"{l} time (s)" for l in labels]
+                   + [f"{l} local search gain (%)" for l in labels[1:]] + [f"{l} vs DSDE" for l in labels[1:]]
+                   + ["Best method"])
         green = PatternFill("solid", fgColor="C6EFCE")
         for n in names:
             rr = {r["method"]: r for r in rows if r["instance"] == n}
@@ -192,7 +192,7 @@ def write_excel(rows, path, names=None, methods=None):
                        + [_cell(rr[l]["time_mean_s"]) for l in labels]
                        + [_cell(rr[l]["ls_gain_pct"]) for l in labels[1:]]
                        + [rr[l]["test_vs_dsde"] for l in labels[1:]]
-                       + ["uygun çözüm yok" if best_i is None else ("eşit" if tie else labels[best_i])])
+                       + ["no feasible solution" if best_i is None else ("tie" if tie else labels[best_i])])
             if best_i is not None and not tie:
                 ws2.cell(row=ws2.max_row, column=2 + best_i).fill = green
         _style_header(ws2, Alignment, Font, PatternFill, get_column_letter)
@@ -213,7 +213,7 @@ def main():
     ap.add_argument("--fix-truck-time", action="store_true",
                     help="use corrected truck arrival times instead of the repo behaviour")
     ap.add_argument("--ls", choices=["reloc", "sa", "vns", "all"], default="all",
-                    help="rötuş yöntemi: reloc (orijinal DSDE), sa, vns veya all (üçü)")
+                    help="local search: reloc (original DSDE), sa, vns or all (the three)")
     ap.add_argument("--plot", action="store_true", default=True)
     ap.add_argument("-v", "--verbose", action="store_true")
     ap.add_argument("-o", "--out", default="results")
@@ -221,20 +221,20 @@ def main():
 
     names = problem_names() if args.instances == ["all"] else args.instances
     methods = ["reloc", "sa", "vns"] if args.ls == "all" else [args.ls]
-    os.makedirs(os.path.join(args.out, "matrisler"), exist_ok=True)
+    os.makedirs(os.path.join(args.out, "matrices"), exist_ok=True)
     for n in names:
-        write_matrices(load_instance(n), os.path.join(args.out, "matrisler", f"{n}_matris.xlsx"))
+        write_matrices(load_instance(n), os.path.join(args.out, "matrices", f"{n}_matrices.xlsx"))
     jobs = [(n, r, m, args) for n in names for m in methods for r in range(1, args.runs + 1)]
     jobs.sort(key=lambda j: -int(j[0].split("_")[2]))
-    print(f"{len(names)} örnek x {len(methods)} yöntem x {args.runs} koşu = {len(jobs)} koşu, "
-          f"{args.workers} paralel iş", flush=True)
+    print(f"{len(names)} instances x {len(methods)} methods x {args.runs} runs = {len(jobs)} runs, "
+          f"{args.workers} parallel workers", flush=True)
     t_start = time.time()
     outs = []
 
     def done(o):
         outs.append(o)
-        print(f"[{len(outs)}/{len(jobs)}] {o['instance']} {METHOD_LABEL[o['method']]} koşu {o['run']} bitti  "
-              f"HV={o['hv_population']:.4f}  ({(time.time() - t_start) / 60:.1f} dk)", flush=True)
+        print(f"[{len(outs)}/{len(jobs)}] {o['instance']} {METHOD_LABEL[o['method']]} run {o['run']} done  "
+              f"HV={o['hv_population']:.4f}  ({(time.time() - t_start) / 60:.1f} min)", flush=True)
 
     if args.workers > 1:
         with ProcessPoolExecutor(args.workers) as ex:

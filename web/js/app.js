@@ -8,10 +8,10 @@ const INSTANCES = [
   ["Ca1_23_100", 2, 3, 100], ["Ca1_35_100", 3, 5, 100], ["Ca1_64_100", 6, 4, 100],
 ];
 const HINT = {
-  15: "Tarayıcıda yöntem başına yaklaşık yarım dakika sürer; canlı gösterim için uygundur.",
-  30: "Tarayıcıda yöntem başına birkaç dakika sürebilir.",
-  50: "Tarayıcıda uzun sürer (yöntem başına 5–10 dakika). Hazır sonuçlar için Deney sonuçları sekmesine bakın.",
-  100: "Tarayıcıda çok uzun sürer (yöntem başına 20 dakikadan fazla). Değerlendirme sayısını düşürün ya da Deney sonuçları sekmesine bakın.",
+  15: "About half a minute per method in the browser; good for a live demo.",
+  30: "May take a few minutes per method in the browser.",
+  50: "Slow in the browser (5–10 minutes per method). See the Experiment results tab for precomputed results.",
+  100: "Very slow in the browser (over 20 minutes per method). Lower the number of evaluations or see the Experiment results tab.",
 };
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -20,7 +20,7 @@ const state = { inst: null, results: {}, selected: {}, running: {}, workers: {},
 
 function fmt(v, d = 4) {
   if (v === null || v === undefined || !isFinite(v)) return "–";
-  return Number(v).toLocaleString("tr-TR", { minimumFractionDigits: d, maximumFractionDigits: d });
+  return Number(v).toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d });
 }
 
 function setStatus(text, cls = "") {
@@ -43,7 +43,7 @@ function makeWorker(m) {
     if (msg.type === "error") cb.reject(new Error(msg.error));
     else cb.resolve(msg);
   };
-  w.onerror = (e) => setStatus("Python ortamı yüklenemedi: " + (e.message || e), "err");
+  w.onerror = (e) => setStatus("Could not load the Python environment: " + (e.message || e), "err");
   state.workers[m] = w;
   state.ready[m] = call(m, { type: "init" });
   return w;
@@ -92,7 +92,7 @@ async function runMethods(list) {
   }
   renderCompare();
   const t0 = performance.now();
-  setStatus(`${list.map((m) => LABEL[m]).join(", ")} çalışıyor… (${p.name}, N = ${p.N}, ${p.maxFE} değerlendirme)`, "busy");
+  setStatus(`${list.map((m) => LABEL[m]).join(", ")} running… (${p.name}, N = ${p.N}, ${p.maxFE} evaluations)`, "busy");
   const jobs = list.map(async (m) => {
     state.running[m] = true;
     updateRunButtons();
@@ -121,7 +121,7 @@ async function runMethods(list) {
   await Promise.all(jobs);
   const done = list.filter((m) => state.results[m]);
   if (done.length === list.length) {
-    setStatus(`Bitti (${((performance.now() - t0) / 1000).toFixed(0)} s). ${done.map((m) => LABEL[m] + " HV " + fmt(state.results[m].hv)).join(" · ")}`, "ok");
+    setStatus(`Done (${((performance.now() - t0) / 1000).toFixed(0)} s). ${done.map((m) => LABEL[m] + " HV " + fmt(state.results[m].hv)).join(" · ")}`, "ok");
   }
 }
 
@@ -136,13 +136,13 @@ function stopAll() {
     state.running[m] = "stopped";
     state.workers[m].terminate();
   }
-  for (const cb of old) cb.reject(new Error("durduruldu"));
+  for (const cb of old) cb.reject(new Error("stopped"));
   for (const m of stopped) {
     makeWorker(m);
     setProgress(m, 0, "durdu");
   }
-  setStatus("Durduruldu. Python ortamı yeniden yükleniyor…", "");
-  Promise.all(METHODS.map((m) => state.ready[m])).then(() => setStatus("Hazır.", "ok"));
+  setStatus("Stopped. Reloading the Python environment…", "");
+  Promise.all(METHODS.map((m) => state.ready[m])).then(() => setStatus("Ready.", "ok"));
 }
 
 function bestIndex(r) {
@@ -160,7 +160,7 @@ function markTab(m) {
 function clearMarks() { $$(".tabs .dot").forEach((d) => d.remove()); }
 
 async function loadInstance(name) {
-  setStatus(name + " yükleniyor…", "busy");
+  setStatus("Loading " + name + "…", "busy");
   await state.ready.reloc;
   const res = await call("reloc", { type: "instance", name });
   state.inst = res.data;
@@ -170,7 +170,7 @@ async function loadInstance(name) {
   METHODS.forEach((m) => { setProgress(m, 0, "–"); renderMethod(m); });
   renderProblem();
   renderCompare();
-  setStatus(`${name} yüklendi: ${state.inst.nd} depo, ${state.inst.ns} uydu, ${state.inst.nc} müşteri. ▶ ile çalıştırın.`, "ok");
+  setStatus(`${name} loaded: ${state.inst.nd} depots, ${state.inst.ns} satellites, ${state.inst.nc} customers. Press ▶ to run.`, "ok");
 }
 
 function renderProblem() {
@@ -180,12 +180,12 @@ function renderProblem() {
   const nDel = inst.delivery.filter(Boolean).length;
   const dem = inst.demand.reduce((a, b) => a + b, 0);
   $("#inst-info").innerHTML = `<table class="tbl">
-    <tr><td>Örnek</td><td><b>${inst.name}</b> (${inst.case}.csv)</td></tr>
-    <tr><td>Depo / uydu / müşteri</td><td>${inst.nd} / ${inst.ns} / ${inst.nc}</td></tr>
-    <tr><td>Teslimat / toplama müşterisi</td><td>${nDel} / ${inst.nc - nDel}</td></tr>
-    <tr><td>Toplam talep</td><td>${fmt(dem, 1)} kg</td></tr>
-    <tr><td>Zaman pencereleri</td><td>${Math.min(...inst.windows.map((w) => w[0]))} – ${Math.max(...inst.windows.map((w) => w[1]))} dk</td></tr>
-    <tr><td>HV referans noktası</td><td>(${inst.ref[0]}, ${inst.ref[1]})</td></tr>
+    <tr><td>Instance</td><td><b>${inst.name}</b> (${inst.case}.csv)</td></tr>
+    <tr><td>Depots / satellites / customers</td><td>${inst.nd} / ${inst.ns} / ${inst.nc}</td></tr>
+    <tr><td>Delivery / pickup customers</td><td>${nDel} / ${inst.nc - nDel}</td></tr>
+    <tr><td>Total demand</td><td>${fmt(dem, 1)} kg</td></tr>
+    <tr><td>Time windows</td><td>${Math.min(...inst.windows.map((w) => w[0]))} – ${Math.max(...inst.windows.map((w) => w[1]))} min</td></tr>
+    <tr><td>HV reference point</td><td>(${inst.ref[0]}, ${inst.ref[1]})</td></tr>
   </table>`;
   renderMatrix();
 }
@@ -194,8 +194,8 @@ function matrixData() {
   const inst = state.inst;
   const sel = $("#mat-select").value;
   const ids = inst.nodes.map((r) => r[0]);
-  if (sel === "Dugumler") {
-    const head = ["ID", "Tip", "x", "y", "TW başlangıç (dk)", "TW bitiş (dk)", "Talep", "Servis süresi (dk)", "Müşteri tipi"];
+  if (sel === "Nodes") {
+    const head = ["ID", "Type", "x", "y", "TW start (min)", "TW end (min)", "Demand", "Service time (min)", "Customer type"];
     return { head, rows: inst.nodes.map((r) => r.map((v) => (v === null ? "" : v))) };
   }
   const M = inst.matrices[sel];
@@ -205,7 +205,7 @@ function matrixData() {
 function renderMatrix() {
   if (!state.inst) return;
   const { head, rows } = matrixData();
-  const isM = $("#mat-select").value !== "Dugumler";
+  const isM = $("#mat-select").value !== "Nodes";
   let h = "<table><tr>" + head.map((c, i) => `<th class="${i === 0 && isM ? "rowh" : "num"}">${c}</th>`).join("") + "</tr>";
   for (const r of rows) {
     h += "<tr>" + r.map((c, i) => {
@@ -228,9 +228,9 @@ function download(name, text, type = "text/plain") {
 function toCSV(head, rows) {
   const q = (v) => {
     const s = v === null || v === undefined ? "" : String(v);
-    return /[;"\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+    return /[,"\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
   };
-  return "﻿" + [head, ...rows].map((r) => r.map(q).join(";")).join("\n");
+  return "﻿" + [head, ...rows].map((r) => r.map(q).join(",")).join("\n");
 }
 
 function routeTexts(sol) {
@@ -260,7 +260,7 @@ function ensureMethodDom(m) {
     const c = $(".m-map", sec);
     const a = document.createElement("a");
     a.href = c.toDataURL("image/png");
-    a.download = `${state.inst ? state.inst.name : "harita"}_${LABEL[m]}.png`;
+    a.download = `${state.inst ? state.inst.name : "map"}_${LABEL[m]}.png`;
     a.click();
   });
   $(".m-json", sec).addEventListener("click", () => {
@@ -278,7 +278,7 @@ function drawMethodMap(m, progress = 1) {
   const clock = $(".m-clock", sec);
   if (sol && legs) {
     const done = Math.min(legs, Math.floor(progress * legs + 1e-9));
-    clock.textContent = `${done} / ${legs} yol parçası`;
+    clock.textContent = `${done} / ${legs} legs`;
   } else clock.textContent = "";
 }
 
@@ -286,7 +286,7 @@ function stopAnim(m) {
   if (state.anim[m]) cancelAnimationFrame(state.anim[m].raf);
   state.anim[m] = null;
   const sec = methodSection(m);
-  if (sec.dataset.built) $(".m-play", sec).textContent = "▶ Oynat";
+  if (sec.dataset.built) $(".m-play", sec).textContent = "▶ Play";
 }
 
 function toggleAnim(m) {
@@ -321,18 +321,18 @@ function renderMethod(m) {
   const r = state.results[m];
   const info = $(".m-info", sec);
   const desc = {
-    reloc: "Makaledeki DSDE: decoder planı kurar, ardından aynı rota içinde müşteri taşıyarak rötuşlar ve ilk iyileşmede durur.",
-    sa: "DSDE+SA: rötuş adımını benzetimli tavlama yapar. 5 hamleden biri rastgele seçilir; daha kötü plan sıcaklığa bağlı olasılıkla kabul edilir, kısıt ihlalini artıran plan reddedilir.",
-    vns: "DSDE+VNS: rötuş adımını değişken komşuluk araması yapar. Hamleler küçükten büyüğe denenir; iyileşme yoksa bir sonraki, daha büyük hamle türüne geçilir.",
+    reloc: "DSDE from the paper: the decoder builds the plan, then improves it by relocating customers within the same route and stops at the first local optimum.",
+    sa: "DSDE+SA: the local search step is simulated annealing. One of 5 moves is chosen at random; a worse plan is accepted with a temperature-dependent probability, a plan with a larger constraint violation is rejected.",
+    vns: "DSDE+VNS: the local search step is variable neighbourhood search. Moves are tried from small to large; without improvement it switches to the next, larger move type.",
   }[m];
   if (!r) {
-    info.innerHTML = `<p>${desc}</p><p class="empty">${state.running[m] ? "Çalışıyor…" : "Henüz çalıştırılmadı. Soldan ▶ ile başlatın."}</p>`;
+    info.innerHTML = `<p>${desc}</p><p class="empty">${state.running[m] ? "Running…" : "Not run yet. Start it with ▶ on the left."}</p>`;
     $(".m-cards", sec).innerHTML = "";
     $(".m-pareto", sec).innerHTML = "";
     $(".m-trucks", sec).innerHTML = "";
     $(".m-drones", sec).innerHTML = "";
-    Viz.empty($(".m-front", sec), "Sonuç yok");
-    Viz.empty($(".m-hv", sec), "Sonuç yok");
+    Viz.empty($(".m-front", sec), "No result");
+    Viz.empty($(".m-hv", sec), "No result");
     drawMethodMap(m);
     return;
   }
@@ -340,17 +340,17 @@ function renderMethod(m) {
   const sel = state.selected[m];
   const sol = sel !== null ? r.solutions[sel] : null;
   $(".m-cards", sec).innerHTML =
-    card("HV", fmt(r.hv), "büyük = iyi") +
-    card("f1 araç", sol ? fmt(sol.f1, 2) : "–", "$") +
-    card("f2 yol/enerji", sol ? fmt(sol.f2, 3) : "–", "$") +
-    card("Kamyon / dron", sol ? `${sol.trucks.length} / ${sol.drones.length}` : "–", "tur / sefer") +
-    card("Pareto", r.solutions.length, "çözüm") +
-    card("Süre", fmt(r.runtime, 1) + " s", "tarayıcıda") +
-    card("Rötuş kazancı", fmt(r.ls_gain, 2) + " %", "ortalama");
+    card("HV", fmt(r.hv), "higher = better") +
+    card("f1 vehicles", sol ? fmt(sol.f1, 2) : "–", "$") +
+    card("f2 distance/energy", sol ? fmt(sol.f2, 3) : "–", "$") +
+    card("Trucks / drones", sol ? `${sol.trucks.length} / ${sol.drones.length}` : "–", "routes / trips") +
+    card("Pareto", r.solutions.length, "solutions") +
+    card("Time", fmt(r.runtime, 1) + " s", "in browser") +
+    card("Local search gain", fmt(r.ls_gain, 2) + " %", "average");
   if (!r.solutions.length) {
-    $(".m-pareto", sec).innerHTML = '<p class="empty">Zaman pencerelerine tam uyan çözüm bulunamadı (HV hesaplanamadı). Yazarlar da bazı koşularda bu örnekte uygun çözüm bulamamıştır.</p>';
+    $(".m-pareto", sec).innerHTML = '<p class="empty">No solution fully meets the time windows (HV could not be computed). The authors also found no feasible solution on this instance in some runs.</p>';
   } else {
-    let h = '<table><tr><th>#</th><th class="num">f1</th><th class="num">f2</th><th class="num">Kamyon</th><th class="num">Dron</th><th class="num">f1 + f2</th></tr>';
+    let h = '<table><tr><th>#</th><th class="num">f1</th><th class="num">f2</th><th class="num">Trucks</th><th class="num">Drones</th><th class="num">f1 + f2</th></tr>';
     r.solutions.forEach((s, i) => {
       h += `<tr class="click ${i === sel ? "sel" : ""}" data-i="${i}"><td>${i + 1}</td><td class="num">${fmt(s.f1, 2)}</td><td class="num">${fmt(s.f2, 3)}</td><td class="num">${s.trucks.length}</td><td class="num">${s.drones.length}</td><td class="num">${fmt(s.f1 + s.f2, 3)}</td></tr>`;
     });
@@ -363,9 +363,9 @@ function renderMethod(m) {
   }
   if (sol) {
     const t = routeTexts(sol);
-    $(".m-trucks", sec).innerHTML = "<table><tr><th>#</th><th>Rota</th></tr>" +
+    $(".m-trucks", sec).innerHTML = "<table><tr><th>#</th><th>Route</th></tr>" +
       t.trucks.map((x) => `<tr><td>${x.i}</td><td>${x.text}</td></tr>`).join("") + "</table>";
-    $(".m-drones", sec).innerHTML = '<table><tr><th>#</th><th>Rota</th><th class="num">Müşteri</th><th class="num">Talep (kg)</th><th class="num">Enerji (Wh)</th></tr>' +
+    $(".m-drones", sec).innerHTML = '<table><tr><th>#</th><th>Route</th><th class="num">Customers</th><th class="num">Load (kg)</th><th class="num">Energy (Wh)</th></tr>' +
       t.drones.map((x) => `<tr><td><span style="color:${Viz.DRONE_COLORS[(x.i - 1) % Viz.DRONE_COLORS.length]}">●</span> ${x.i}</td><td>${x.text}</td><td class="num">${x.n}</td><td class="num">${fmt(x.load, 1)}</td><td class="num">${fmt(x.energy, 1)}</td></tr>`).join("") + "</table>";
   } else {
     $(".m-trucks", sec).innerHTML = "";
@@ -373,11 +373,11 @@ function renderMethod(m) {
   }
   const feas = r.population.filter((p) => p[2]).map((p) => [p[0], p[1]]);
   Viz.scatter($(".m-front", sec), [
-    { name: "son popülasyon", pts: feas, color: "#94a3b8", hollow: true, size: 4 },
-    { name: "Pareto çözümleri (arşiv)", pts: r.solutions.map((s) => [s.f1, s.f2]), color: COLOR[m], step: true },
-  ], { xlabel: "f1 (araç maliyeti)", ylabel: "f2 (yol/enerji)", legend: true, highlight: sol ? [sol.f1, sol.f2] : null });
+    { name: "final population", pts: feas, color: "#94a3b8", hollow: true, size: 4 },
+    { name: "Pareto solutions (archive)", pts: r.solutions.map((s) => [s.f1, s.f2]), color: COLOR[m], step: true },
+  ], { xlabel: "f1 (vehicle cost)", ylabel: "f2 (distance/energy)", legend: true, highlight: sol ? [sol.f1, sol.f2] : null });
   Viz.lineChart($(".m-hv", sec), [{ name: LABEL[m], color: COLOR[m], xs: r.history.gen, ys: r.history.hv }],
-    { xlabel: "nesil", ylabel: "HV" });
+    { xlabel: "generation", ylabel: "HV" });
   const range = $(".m-range", sec);
   range.value = 1000;
   drawMethodMap(m, 1);
@@ -387,24 +387,24 @@ function renderCompare() {
   const have = METHODS.filter((m) => state.results[m]);
   const cards = $("#cmp-cards");
   if (!have.length) {
-    cards.innerHTML = '<div class="panel empty" style="grid-column:1/-1">Karşılaştırma için soldan ▶ <b>Üç yöntemi çalıştır</b> düğmesine basın.</div>';
+    cards.innerHTML = '<div class="panel empty" style="grid-column:1/-1">To compare, press ▶ <b>Run all three methods</b> on the left.</div>';
     $("#cmp-verdict").textContent = "";
-    Viz.empty($("#cmp-front"), "Sonuç yok");
-    Viz.empty($("#cmp-hv"), "Sonuç yok");
+    Viz.empty($("#cmp-front"), "No result");
+    Viz.empty($("#cmp-hv"), "No result");
     METHODS.forEach((m) => Viz.drawMap($("#cmp-map-" + m), state.inst, null, { small: true }));
     return;
   }
   cards.innerHTML = METHODS.map((m) => {
     const r = state.results[m];
-    if (!r) return `<div class="card method-card ${m}"><h5 class="c-${m}">${LABEL[m]}</h5><p class="muted">${state.running[m] ? "çalışıyor…" : "çalıştırılmadı"}</p></div>`;
+    if (!r) return `<div class="card method-card ${m}"><h5 class="c-${m}">${LABEL[m]}</h5><p class="muted">${state.running[m] ? "running…" : "not run"}</p></div>`;
     const b = state.selected[m] !== null ? r.solutions[state.selected[m]] : null;
     return `<div class="card method-card ${m}"><h5 class="c-${m}">${LABEL[m]}</h5><table>
       <tr><td>HV</td><td>${fmt(r.hv)}</td></tr>
-      <tr><td>Pareto çözümü</td><td>${r.solutions.length}</td></tr>
-      <tr><td>En dengeli f1 / f2</td><td>${b ? fmt(b.f1, 2) + " / " + fmt(b.f2, 3) : "–"}</td></tr>
-      <tr><td>Kamyon / dron</td><td>${b ? b.trucks.length + " / " + b.drones.length : "–"}</td></tr>
-      <tr><td>Rötuş kazancı</td><td>${fmt(r.ls_gain, 2)} %</td></tr>
-      <tr><td>Süre</td><td>${fmt(r.runtime, 1)} s</td></tr></table></div>`;
+      <tr><td>Pareto solutions</td><td>${r.solutions.length}</td></tr>
+      <tr><td>Most balanced f1 / f2</td><td>${b ? fmt(b.f1, 2) + " / " + fmt(b.f2, 3) : "–"}</td></tr>
+      <tr><td>Trucks / drones</td><td>${b ? b.trucks.length + " / " + b.drones.length : "–"}</td></tr>
+      <tr><td>Local search gain</td><td>${fmt(r.ls_gain, 2)} %</td></tr>
+      <tr><td>Time</td><td>${fmt(r.runtime, 1)} s</td></tr></table></div>`;
   }).join("");
   const hvs = have.map((m) => [m, state.results[m].hv]).filter(([, h]) => h !== null && isFinite(h));
   let v = "";
@@ -412,15 +412,15 @@ function renderCompare() {
     const best = Math.max(...hvs.map((x) => x[1]));
     const winners = hvs.filter((x) => Math.abs(x[1] - best) < 1e-4).map((x) => LABEL[x[0]]);
     v = winners.length === hvs.length && hvs.length > 1
-      ? `Bu koşuda yöntemler aynı HV'ye ulaştı (${fmt(best)}). Fark daha büyük örneklerde ve çok koşulu deneyde ortaya çıkar.`
-      : `Bu koşuda en yüksek HV: <b>${winners.join(", ")}</b> (${fmt(best)}).`;
-    v += " Tek koşu rastgeleliğe bağlıdır; makaledeki gibi kesin sonuç için 8 koşunun ortalaması gerekir (Deney sonuçları sekmesi).";
-  } else v = "Hiçbir yöntem bu koşuda zaman pencerelerine tam uyan çözüm bulamadı.";
+      ? `In this run the methods reached the same HV (${fmt(best)}). Differences show up on larger instances and in the multi-run experiment.`
+      : `Highest HV in this run: <b>${winners.join(", ")}</b> (${fmt(best)}).`;
+    v += " A single run depends on randomness; a firm conclusion as in the paper needs the mean of 8 runs (Experiment results tab).";
+  } else v = "No method found a solution that fully meets the time windows in this run.";
   $("#cmp-verdict").innerHTML = v;
   Viz.scatter($("#cmp-front"), have.map((m) => ({ name: LABEL[m], color: COLOR[m], step: true, pts: state.results[m].solutions.map((s) => [s.f1, s.f2]) })),
-    { xlabel: "f1 (araç maliyeti)", ylabel: "f2 (yol/enerji)", legend: true });
+    { xlabel: "f1 (vehicle cost)", ylabel: "f2 (distance/energy)", legend: true });
   Viz.lineChart($("#cmp-hv"), have.map((m) => ({ name: LABEL[m], color: COLOR[m], xs: state.results[m].history.gen, ys: state.results[m].history.hv })),
-    { xlabel: "nesil", ylabel: "HV" });
+    { xlabel: "generation", ylabel: "HV" });
   METHODS.forEach((m) => {
     const r = state.results[m];
     const sol = r && state.selected[m] !== null ? r.solutions[state.selected[m]] : null;
@@ -430,7 +430,7 @@ function renderCompare() {
 
 async function loadBench() {
   try {
-    const r = await fetch("web/data/deney.json", { cache: "no-store" });
+    const r = await fetch("web/data/results.json", { cache: "no-store" });
     if (!r.ok) throw new Error();
     state.bench = await r.json();
   } catch {
@@ -442,23 +442,23 @@ async function loadBench() {
 function renderBench() {
   const B = state.bench;
   if (!B) {
-    $("#bench-note").textContent = "Önceden hesaplanmış sonuç bulunamadı (web/data/deney.json). Oluşturmak için: python run_dsde.py, ardından python web/deney_verisi.py results";
+    $("#bench-note").textContent = "No precomputed results found (web/data/results.json). To create them: python run_dsde.py, then python web/build_results.py results";
     Viz.empty($("#bench-chart"), "Veri yok");
     $("#bench-table").innerHTML = "";
     return;
   }
   const methods = B.methods;
-  $("#bench-note").innerHTML = `${B.note} Bilgisayarda (Python) çalıştırıldı; süreler bilgisayardaki sürelerdir.`;
+  $("#bench-note").innerHTML = `${B.note} Run on the desktop (Python); times are desktop times.`;
   const names = B.instances;
   const get = (n, m) => B.rows.find((r) => r.instance === n && r.method === m);
   const series = methods.map((m) => ({ name: m, color: COLOR[{ "DSDE": "reloc", "DSDE+SA": "sa", "DSDE+VNS": "vns" }[m]] || "#64748b",
     values: names.map((n) => (get(n, m) ? get(n, m).hv_mean : null)), err: names.map((n) => (get(n, m) ? get(n, m).hv_std : 0)) }));
-  series.push({ name: "Yazarlar (repo)", color: COLOR.repo, values: names.map((n) => (get(n, methods[0]) ? get(n, methods[0]).repo_hv_mean : null)),
+  series.push({ name: "Authors (repo)", color: COLOR.repo, values: names.map((n) => (get(n, methods[0]) ? get(n, methods[0]).repo_hv_mean : null)),
     err: names.map((n) => (get(n, methods[0]) ? get(n, methods[0]).repo_hv_std : 0)) });
-  Viz.barChart($("#bench-chart"), names, series, { ylabel: "HV (ortalama ± std)" });
-  let h = "<table><tr><th>Örnek</th>" + methods.map((m) => `<th class="num">${m} HV</th>`).join("") + '<th class="num">Yazarlar HV</th>' +
-    methods.map((m) => `<th class="num">${m} süre (s)</th>`).join("") +
-    methods.slice(1).map((m) => `<th class="num">${m} vs DSDE</th>`).join("") + "<th>En iyi</th></tr>";
+  Viz.barChart($("#bench-chart"), names, series, { ylabel: "HV (mean ± std)" });
+  let h = "<table><tr><th>Instance</th>" + methods.map((m) => `<th class="num">${m} HV</th>`).join("") + '<th class="num">Authors HV</th>' +
+    methods.map((m) => `<th class="num">${m} time (s)</th>`).join("") +
+    methods.slice(1).map((m) => `<th class="num">${m} vs DSDE</th>`).join("") + "<th>Best</th></tr>";
   const csvRows = [];
   for (const n of names) {
     const rows = methods.map((m) => get(n, m));
@@ -466,7 +466,7 @@ function renderBench() {
     const fin = hv.filter((x) => x !== null);
     const best = fin.length ? Math.max(...fin) : null;
     const nb = best === null ? 0 : hv.filter((x) => x !== null && Math.abs(x - best) < 1e-4).length;
-    const bestName = best === null ? "uygun çözüm yok" : nb > 1 ? "eşit" : methods[hv.indexOf(best)];
+    const bestName = best === null ? "no feasible solution" : nb > 1 ? "tie" : methods[hv.indexOf(best)];
     const runs = rows[0] ? rows[0].runs : "";
     h += `<tr><td>${n}</td>` + hv.map((x) => `<td class="num ${best !== null && nb === 1 && x === best ? "best" : ""}">${x === null ? "–" : fmt(x)}${runs > 1 && x !== null ? ` <span class="muted">± ${fmt(rows[hv.indexOf(x)].hv_std, 4)}</span>` : ""}</td>`).join("") +
       `<td class="num">${rows[0] ? fmt(rows[0].repo_hv_mean) : "–"}</td>` +
@@ -476,7 +476,7 @@ function renderBench() {
     csvRows.push([n, ...hv.map((x) => (x === null ? "" : x)), rows[0] ? rows[0].repo_hv_mean : "", ...rows.map((r) => (r ? r.time_mean_s : "")), bestName]);
   }
   $("#bench-table").innerHTML = h + "</table>";
-  state.benchCSV = toCSV(["Örnek", ...methods.map((m) => m + " HV"), "Yazarlar HV", ...methods.map((m) => m + " süre (s)"), "En iyi"], csvRows);
+  state.benchCSV = toCSV(["Instance", ...methods.map((m) => m + " HV"), "Authors HV", ...methods.map((m) => m + " time (s)"), "Best"], csvRows);
 }
 
 function switchTab(name) {
@@ -492,7 +492,7 @@ function switchTab(name) {
 
 function init() {
   const sel = $("#inst-select");
-  sel.innerHTML = INSTANCES.map(([n, d, s, c]) => `<option value="${n}">${n} — ${d} depo, ${s} uydu, ${c} müşteri</option>`).join("");
+  sel.innerHTML = INSTANCES.map(([n, d, s, c]) => `<option value="${n}">${n} — ${d} depots, ${s} satellites, ${c} customers</option>`).join("");
   const hint = () => { $("#inst-hint").textContent = HINT[INSTANCES.find((x) => x[0] === sel.value)[3]]; };
   hint();
   sel.addEventListener("change", () => { hint(); loadInstance(sel.value).catch((e) => setStatus(e.message, "err")); });
@@ -508,7 +508,7 @@ function init() {
     const { head, rows } = matrixData();
     download(`${state.inst.name}_${$("#mat-select").value}.csv`, toCSV(head, rows), "text/csv");
   });
-  $("#btn-bench-csv").addEventListener("click", () => { if (state.benchCSV) download("deney_sonuclari.csv", state.benchCSV, "text/csv"); });
+  $("#btn-bench-csv").addEventListener("click", () => { if (state.benchCSV) download("experiment_results.csv", state.benchCSV, "text/csv"); });
   window.addEventListener("resize", () => {
     clearTimeout(state.rz);
     state.rz = setTimeout(() => switchTab($(".tabs button.active").dataset.tab), 150);
@@ -518,13 +518,13 @@ function init() {
   Viz.drawMap($("#map-problem"), null, null);
   updateRunButtons();
   if (location.protocol === "file:") {
-    setStatus("Bu sayfa doğrudan dosyadan açıldı; tarayıcı Python'u yükleyemez. Proje klasöründe 'python arayuz.py' çalıştırın.", "err");
+    setStatus("This page was opened directly from a file, so the browser cannot load Python. Run 'python app.py' in the project folder.", "err");
     return;
   }
   METHODS.forEach(makeWorker);
   loadBench();
-  setStatus("Python ortamı yükleniyor (ilk açılışta birkaç saniye)…", "busy");
-  loadInstance(sel.value).catch((e) => setStatus("Yüklenemedi: " + e.message, "err"));
+  setStatus("Loading the Python environment (a few seconds the first time)…", "busy");
+  loadInstance(sel.value).catch((e) => setStatus("Could not load: " + e.message, "err"));
 }
 
 document.addEventListener("DOMContentLoaded", init);

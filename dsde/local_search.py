@@ -57,7 +57,7 @@ def neighbor(route, ns, k, rng):
         j = 1 + rng.integers(lens[b])
         R[a][i], R[b][j] = R[b][j], R[a][i]
     else:
-        raise ValueError(f"bilinmeyen komşuluk k={k}")
+        raise ValueError(f"unknown neighbourhood k={k}")
     new = _join(R)
     return new, new != list(route)
 

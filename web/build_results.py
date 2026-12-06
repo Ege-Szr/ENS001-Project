@@ -29,15 +29,15 @@ def main():
     instances = list(dict.fromkeys(r["instance"] for r in out_rows))
     methods = list(dict.fromkeys(r["method"] for r in out_rows))
     runs = int(max(r["runs"] or 0 for r in out_rows))
-    note = (f"{len(instances)} örnek × {len(methods)} yöntem × {runs} koşu, N = 20, 2000 değerlendirme. "
-            + ("Koşu sayısı 1 olduğu için standart sapma ve istatistik testi yoktur; makaledeki gibi 8 koşu için "
-               "python run_dsde.py -r 8 çalıştırılır." if runs == 1 else "Testler Wilcoxon sıra toplamı, %5 düzeyinde."))
+    note = (f"{len(instances)} instances × {len(methods)} methods × {runs} run(s), N = 20, 2000 evaluations. "
+            + ("With a single run there is no standard deviation or statistical test; for 8 runs as in the paper "
+               "run python run_dsde.py -r 8." if runs == 1 else "Tests: Wilcoxon rank-sum at the 5% level."))
     data = {"instances": instances, "methods": methods, "runs": runs, "note": note, "rows": out_rows}
-    dst = os.path.join(ROOT, "web", "data", "deney.json")
+    dst = os.path.join(ROOT, "web", "data", "results.json")
     os.makedirs(os.path.dirname(dst), exist_ok=True)
     with open(dst, "w", encoding="utf-8") as fh:
         json.dump(data, fh, ensure_ascii=False, indent=1)
-    print(f"{dst} yazıldı: {len(out_rows)} satır")
+    print(f"{dst} written: {len(out_rows)} rows")
 
 
 if __name__ == "__main__":

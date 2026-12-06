@@ -27,8 +27,8 @@ def matrices(inst, scale=10.0):
             if (a == "depot" and b in ("depot", "cust")) or (a == "cust" and b == "depot"):
                 continue
             layered[i, j] = t_drone[i, j] if "cust" in (a, b) else t_truck[i, j]
-    return kind, {"Mesafe_km": dist, "Sure_Kamyon_dk": t_truck, "Sure_Drone_dk": t_drone,
-                  "Sure_Kademeli_dk": layered}
+    return kind, {"Distance_km": dist, "Time_Truck_min": t_truck, "Time_Drone_min": t_drone,
+                  "Time_Layered_min": layered}
 
 
 def write_matrices(inst, path):
@@ -43,20 +43,20 @@ def write_matrices(inst, path):
     head = PatternFill("solid", fgColor="1F3B73")
     wb = Workbook()
     ws = wb.active
-    ws.title = "Parametreler"
-    for r in [["Parametre", "Değer", "Birim"], ["Koordinat ölçeği (bölen)", 10, "koordinat / 10 = km"],
-              ["Kamyon hızı", inst.v_truck, "km/sa"], ["Drone hızı", inst.V, "km/sa"],
-              ["Saat → dakika çarpanı", 60, "dk/sa"], ["Örnek", inst.name, inst.case_name]]:
+    ws.title = "Parameters"
+    for r in [["Parameter", "Value", "Unit"], ["Coordinate scale (divisor)", 10, "coordinate / 10 = km"],
+              ["Truck speed", inst.v_truck, "km/h"], ["Drone speed", inst.V, "km/h"],
+              ["Hour → minute factor", 60, "min/h"], ["Instance", inst.name, inst.case_name]]:
         ws.append(r)
-    ws2 = wb.create_sheet("Dugumler")
-    ws2.append(["ID", "Tip", "x", "y", "TW başlangıç (dk)", "TW bitiş (dk)", "Talep", "Servis süresi (dk)",
-                "Müşteri tipi"])
+    ws2 = wb.create_sheet("Nodes")
+    ws2.append(["ID", "Type", "x", "y", "TW start (min)", "TW end (min)", "Demand", "Service time (min)",
+                "Customer type"])
     for r in nodes:
         ws2.append([float(v) if isinstance(v, np.floating) else v for v in r])
     for name, M in mats.items():
         wm = wb.create_sheet(name)
-        wm.append(["ID", "Tip"] + ids)
-        wm.append(["", "tip →"] + kind)
+        wm.append(["ID", "Type"] + ids)
+        wm.append(["", "type →"] + kind)
         for i, row in enumerate(M):
             wm.append([ids[i], kind[i]] + ["–" if not np.isfinite(v) else round(float(v), 4) for v in row])
         wm.freeze_panes = "C3"
@@ -64,5 +64,5 @@ def write_matrices(inst, path):
         for c in w[1]:
             c.font = Font(bold=True, color="FFFFFF")
             c.fill = head
-        w.column_dimensions["A"].width = 26 if w.title == "Parametreler" else 12
+        w.column_dimensions["A"].width = 26 if w.title == "Parameters" else 12
     wb.save(path)

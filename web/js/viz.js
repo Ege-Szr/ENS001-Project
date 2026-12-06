@@ -53,7 +53,7 @@ const Viz = (() => {
   }
 
   function drawMap(canvas, inst, sol, opts = {}) {
-    if (!inst) return empty(canvas, "Örnek yükleniyor…");
+    if (!inst) return empty(canvas, "Loading instance…");
     const { ctx, w, h } = setup(canvas);
     const all = [...inst.dep, ...inst.sat, ...inst.cus];
     let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
@@ -213,7 +213,7 @@ const Viz = (() => {
 
   function lineChart(canvas, series, opts = {}) {
     const pts = series.flatMap((s) => s.xs.map((x, i) => [x, s.ys[i]])).filter(([, y]) => y !== null && isFinite(y));
-    if (!pts.length) return empty(canvas, opts.emptyText || "Henüz uygun çözüm yok (HV hesaplanamadı)");
+    if (!pts.length) return empty(canvas, opts.emptyText || "No feasible solution yet (HV not available)");
     const xs = series.flatMap((s) => s.xs);
     const f = frame(canvas, [Math.min(...xs), Math.max(...xs)], [Math.min(...pts.map((p) => p[1])), Math.max(...pts.map((p) => p[1]))],
       { ...opts, legend: series.length > 1 ? series : null });
@@ -231,7 +231,7 @@ const Viz = (() => {
 
   function scatter(canvas, series, opts = {}) {
     const pts = series.flatMap((s) => s.pts);
-    if (!pts.length) return empty(canvas, opts.emptyText || "Henüz uygun çözüm yok");
+    if (!pts.length) return empty(canvas, opts.emptyText || "No feasible solution yet");
     const f = frame(canvas, [Math.min(...pts.map((p) => p[0])), Math.max(...pts.map((p) => p[0]))],
       [Math.min(...pts.map((p) => p[1])), Math.max(...pts.map((p) => p[1]))], { ...opts, legend: opts.legend ? series.filter((s) => s.name) : null });
     for (const s of series) {
@@ -259,7 +259,7 @@ const Viz = (() => {
 
   function barChart(canvas, cats, series, opts = {}) {
     const vals = series.flatMap((s) => s.values.map((v, i) => (v === null ? 0 : v + (s.err && s.err[i] ? s.err[i] : 0))));
-    if (!cats.length) return empty(canvas, "Veri yok");
+    if (!cats.length) return empty(canvas, "No data");
     const { ctx, w, h } = setup(canvas);
     const m = { l: 52, r: 12, t: 28, b: 70 };
     const top = Math.max(...vals, 1e-9) * 1.08;
@@ -279,7 +279,7 @@ const Viz = (() => {
         if (v === null || !isFinite(v)) {
           ctx.save(); ctx.translate(x + bw / 2 + 3, h - m.b - 4); ctx.rotate(-Math.PI / 2);
           ctx.fillStyle = s.color; ctx.textAlign = "left"; ctx.font = "9px Segoe UI, sans-serif";
-          ctx.fillText(opts.nanText || "uygun çözüm yok", 0, 0); ctx.restore();
+          ctx.fillText(opts.nanText || "no feasible solution", 0, 0); ctx.restore();
           return;
         }
         ctx.fillStyle = s.color;

@@ -1,217 +1,216 @@
-# ENS001-Project: DSDE ile 2E-VRPLDTW (Ca1 örnekleri)
+# ENS001-Project: DSDE for the 2E-VRPLDTW (Ca1 instances)
 
-Bu klasör, aşağıdaki makaledeki **DSDE** algoritmasının (Decision Space Diversity
-Enhancement constrained multi-objective hybrid Differential Evolution) Python
-uygulamasıdır:
+This folder is a Python implementation of the **DSDE** algorithm (Decision Space Diversity
+Enhancement constrained multi-objective hybrid Differential Evolution) from the paper:
 
 > F. Yu, C. Li, Q. Chen, Y. Li, Y. Chen, X. Yang. *Multi-objective two-echelon
 > vehicle-drone routing with load-dependent drone under pickup delivery time
 > windows.* Transportation Research Part E 217 (2027) 105195.
 
-Kod, yazarların MATLAB/PlatEMO reposundan satır satır Python'a taşındı:
-[Yu970623/DSDE-2EVRPLDTW](https://github.com/Yu970623/DSDE-2EVRPLDTW). Repodaki
-**yalnızca Ca1 örnekleri** (12 örnek) kullanılıyor.
+The code was ported line by line to Python from the authors' MATLAB/PlatEMO repository:
+[Yu970623/DSDE-2EVRPLDTW](https://github.com/Yu970623/DSDE-2EVRPLDTW). **Only the Ca1
+instances** (12 instances) from the repository are used.
 
-## Problem (kısa özet)
+## Problem (short summary)
 
-* **1. kademe:** Kamyonlar depodan uydulara (satellite) teslimat kolilerini taşır.
-* **2. kademe:** Dronlar uydudan kalkar, sırayla müşterilere teslimat (delivery)
-  veya toplama (pickup) yapar ve son müşteriye **en yakın** uyduya döner.
-* **Kısıtlar:** Sert zaman pencereleri, dron kapasitesi (10 kg), batarya (550 Wh).
-  Dronun güç tüketimi anlık yüke bağlı: `P = (W + y)^(3/2) · sqrt(g³ / (2ρζn))`.
-  Erken gelen dron havada bekler (hover) ve bu da enerji harcar.
-* **Amaçlar (ikisi de minimize):**
-  * `f1` = aktivasyon maliyeti = 12.5 · (kamyon turu) + 3.36 · (dron turu)
-  * `f2` = operasyon maliyeti = kamyon mesafe maliyeti + dron enerji maliyeti
+* **1st echelon:** Trucks carry delivery parcels from depots to satellites.
+* **2nd echelon:** Drones take off from a satellite, serve customers in sequence with delivery
+  or pickup, and return to the satellite **nearest** to the last customer.
+* **Constraints:** Hard time windows, drone capacity (10 kg), battery (550 Wh).
+  The drone's power depends on its current load: `P = (W + y)^(3/2) · sqrt(g³ / (2ρζn))`.
+  A drone that arrives early hovers, which also uses energy.
+* **Objectives (both minimised):**
+  * `f1` = activation cost = 12.5 · (truck routes) + 3.36 · (drone trips)
+  * `f2` = operating cost = truck distance cost + drone energy cost
 
-## Arayüz
+## Interface
 
-Tarayıcıda çalışan, kurulum gerektirmeyen bir arayüz var. Proje klasöründe:
+There is a browser interface that needs no installation. In the project folder:
 
 ```bash
-python arayuz.py
+python app.py
 ```
 
-Tarayıcıda `index.html` açılır. Algoritma tarayıcıda, `dsde/` klasöründeki Python kodunun aynısıyla
-çalışır ([Pyodide](https://pyodide.org), `web/pyodide/` içinde; internet gerekmez). Sekmeler:
+This opens `index.html` in the browser. The algorithm runs in the browser with exactly the Python code
+in the `dsde/` folder ([Pyodide](https://pyodide.org), bundled in `web/pyodide/`; no internet needed). Tabs:
 
-| Sekme | İçerik |
+| Tab | Content |
 |---|---|
-| Problem ve Veri | Örnek haritası, amaç fonksiyonları, kısıtlar, Tablo 2 parametreleri, mesafe/süre matrisleri (CSV indirilebilir) |
-| DSDE (makale) / DSDE+SA / DSDE+VNS | Rota haritası ve animasyonu, kamyon turları, dron seferleri (talep, enerji), Pareto çözümleri, Pareto cephesi, HV yakınsaması |
-| Karşılaştırma | Üç yöntemin aynı koşudaki sonuçları yan yana |
-| Deney sonuçları | 12 Ca1 örneğinde önceden hesaplanmış sonuçlar (`web/data/deney.json`) |
-| Hakkında | Yöntemler ve kaynaklar |
+| Problem & Data | Instance map, objective functions, constraints, Table 2 parameters, distance/time matrices (CSV download) |
+| DSDE (paper) / DSDE+SA / DSDE+VNS | Route map and animation, truck routes, drone trips (load, energy), Pareto solutions, Pareto front, HV convergence |
+| Comparison | The three methods' results from the same run side by side |
+| Experiment results | Precomputed results on the 12 Ca1 instances (`web/data/results.json`) |
+| About | Methods and references |
 
-Tarayıcıdaki Python bilgisayardakinden yaklaşık 2–3 kat yavaş: 15 müşterili örnekte üç yöntem birlikte
-yaklaşık 40 saniye sürer. 50 ve 100 müşterili örneklerin sonuçları *Deney sonuçları* sekmesindedir.
-Bu sekmenin verisini yenilemek için:
+Python in the browser is about 2–3 times slower than on the desktop: on a 15-customer instance the three
+methods together take about 40 seconds. Results for the 50 and 100 customer instances are in the
+*Experiment results* tab. To refresh that tab's data:
 
 ```bash
 python run_dsde.py -r 8
 ```
 
 ```bash
-python web/deney_verisi.py results
+python web/build_results.py results
 ```
 
-Sayfa doğrudan dosyadan (`file://`) açılırsa tarayıcı Python'u yükleyemez; `arayuz.py` ile ya da
-GitHub Pages üzerinden açılmalıdır.
+If the page is opened directly from a file (`file://`), the browser cannot load Python; open it with
+`app.py` or through GitHub Pages.
 
-## Kurulum ve çalıştırma
+## Installation and running
 
 ```bash
 pip install -r requirements.txt
 ```
 
 ```bash
-python run_dsde.py -i Ca1_23_15 --plot
+python run_dsde.py
 ```
 
 ```bash
-python run_dsde.py -i all -r 8 -w 4 --plot -o results
+python run_dsde.py -i Ca1_23_15 --ls reloc
+```
+
+```bash
+python run_dsde.py -i all -r 8 -w 4 -o results
 ```
 
 ```bash
 python tests/test_dsde.py
 ```
 
-| Parametre | Varsayılan | Açıklama |
+| Option | Default | Description |
 |---|---|---|
-| `-i` | `all` | Örnek adları ya da `all` (12 Ca1 örneği) |
-| `-r` | 1 | Örnek başına bağımsız koşu (makalede 8) |
-| `-w` | işlemci sayısı | Paralel süreç sayısı |
-| `--ls` | `all` | Rötuş yöntemi: `reloc` (orijinal DSDE), `sa`, `vns` ya da `all` (üçü) |
-| `--N` / `--maxFE` | 20 / 2000 | Popülasyon / değerlendirme bütçesi (makaledeki gibi) |
-| `--de-params` | `repo` | `repo`: CR, F, proM, disM her nesil rastgele (DSDE.m); `paper`: CR=1, F=0.5 |
-| `--theta` | 0 | Uyduda koli hazırlama süresi θ (dk). Makalede kıyaslamalar θ=0 ile |
-| `--fix-truck-time` | kapalı | Kamyon varış zamanlarında repodaki hatayı düzeltir (aşağıya bakın) |
-| `--plot` | açık | Rota, Pareto kümesi ve HV yakınsama grafikleri |
+| `-i` | `all` | Instance names or `all` (the 12 Ca1 instances) |
+| `-r` | 1 | Independent runs per instance (8 in the paper) |
+| `-w` | number of CPUs | Number of parallel processes |
+| `--ls` | `all` | Local search: `reloc` (original DSDE), `sa`, `vns` or `all` (all three) |
+| `--N` / `--maxFE` | 20 / 2000 | Population / evaluation budget (as in the paper) |
+| `--de-params` | `repo` | `repo`: CR, F, proM, disM random every generation (DSDE.m); `paper`: CR=1, F=0.5 |
+| `--theta` | 0 | Parcel preparation time θ at the satellite (min). The paper's comparisons use θ=0 |
+| `--fix-truck-time` | off | Fixes the repository's bug in truck arrival times (see below) |
+| `--plot` | on | Route, Pareto set and HV convergence plots |
 
-Örnek adı `Ca1_<depo><uydu>_<müşteri>` biçimindedir: `Ca1_23_15` = 2 depo,
-3 uydu, 15 müşteri. Veri dosyaları `data/Ca1/` altında (repodaki `Instance/`
-klasöründen alındı).
+Instance names have the form `Ca1_<depots><satellites>_<customers>`: `Ca1_23_15` = 2 depots,
+3 satellites, 15 customers. The data files are in `data/Ca1/` (taken from the repository's
+`Instance/` folder).
 
-### Çıktılar (`-o` klasörü)
+### Outputs (`-o` folder)
 
-* `<örnek>_run<k>.json`: HV, süre, baskın olmayan çözümler (kamyon ve dron
-  rotaları okunur biçimde, ör. `S2 -> C5 -> C9 -> S1`), nesil geçmişi
-* `<örnek>_run<k>_routes.png`, `_front.png`, `_hv.png`: grafikler (`--plot` ile)
-* `summary.csv`: örnek başına ortalama HV, yazarların repodaki HV'si ile birlikte
+* `<instance>_<method>_run<k>.json`: HV, time, non-dominated solutions (truck and drone routes in
+  readable form, e.g. `S2 -> C5 -> C9 -> S1`), generation history
+* `<instance>_<method>_run<k>_routes.png`, `_front.png`, `_hv.png`: plots (with `--plot`)
+* `summary.csv` and `summary.xlsx`: mean HV per instance and method, together with the authors' HV from the repository
+* `hv_comparison.png`: HV of all methods and the authors on every instance
+* `matrices/<instance>_matrices.xlsx`: distance and time matrices
 
-## DSDE+SA ve DSDE+VNS
+## DSDE+SA and DSDE+VNS
 
-Decoder'ın rötuş (yerel arama) adımı üç şekilde yapılabiliyor; DSDE'nin geri
-kalanı (HDE, dinamik kısıt toleransı, niş seçimi) üçünde de aynı:
+The decoder's local search step can be done in three ways; the rest of DSDE (HDE, dynamic constraint
+relaxation, niche selection) is the same in all three:
 
-| Sürüm | Rötuş |
+| Version | Local search |
 |---|---|
-| DSDE | Orijinal: aynı rota içinde taşıma, ilk iyileşmede durur |
-| DSDE+SA | Benzetimli tavlama: daha kötü planı sıcaklığa bağlı olasılıkla kabul eder |
-| DSDE+VNS | Değişken komşuluk araması: takılınca daha büyük hamle türüne geçer |
+| DSDE | Original: relocate within the same route, stops at the first local optimum |
+| DSDE+SA | Simulated annealing: accepts a worse plan with a temperature-dependent probability |
+| DSDE+VNS | Variable neighbourhood search: switches to a larger move type when stuck |
 
-SA ve VNS aynı beş hamleyi kullanır (`dsde/local_search.py`): rota içi taşıma,
-rota içi yer değiştirme, rota içi 2-opt, rotalar arası taşıma (boşalan dron
-seferi silinir) ve rotalar arası takas. İkisi de aynı başlangıç planından ve
-aynı bütçeyle (x[8]'e göre 30, 50 ya da 100 plan değerlendirmesi) başlar.
-Karşılaştırma kuralı her yerde aynı: önce toplam kısıt ihlali, eşitse f1 + f2.
-SA kısıt ihlalini artıran planı kabul etmez. Aynı koşu numarasında üç sürüm de
-aynı başlangıç popülasyonunu kullanır.
+SA and VNS use the same five moves (`dsde/local_search.py`): intra-route relocate, intra-route swap,
+intra-route 2-opt, inter-route relocate (an emptied drone trip is removed) and inter-route swap. Both
+start from the same initial plan with the same budget (30, 50 or 100 plan evaluations depending on x[8]).
+The comparison rule is the same everywhere: first the total constraint violation, then f1 + f2. SA never
+accepts a plan with a larger constraint violation. For the same run number all three versions use the
+same initial population.
 
-`summary.xlsx` içindeki **Karşılaştırma** sayfasında her örnek için üç sürümün
-ve yazarların HV değeri, süreler, rötuş kazancı (rötuşun planı yüzde kaç
-iyileştirdiği) ve Wilcoxon sıra toplamı testinin sonucu (DSDE'ye göre `+` daha
-iyi, `-` daha kötü, `=` fark yok; en az 2 koşu gerekir) yer alır.
+The **Comparison** sheet in `summary.xlsx` shows for every instance the HV of the three versions and the
+authors, the run times, the local search gain (how many percent the local search improves the plan) and
+the result of the Wilcoxon rank-sum test (against DSDE: `+` better, `-` worse, `=` no difference; needs at
+least 2 runs).
 
-## Mesafe ve süre matrisleri
+## Distance and time matrices
 
-Her örnek için `matrisler/<örnek>_matris.xlsx` dosyası yazılır: düğümler,
-mesafe (km = koordinat farkı / 10), kamyon süresi (60·d/30 dk), dron süresi
-(60·d/10 dk) ve kademeli süre matrisi (depo/uydu arası kamyon, müşteri içeren
-yaylar dron, izin verilmeyen yaylar "–"). Değerler Excel'deki formüllü matrisle
-aynıdır.
+For every instance `matrices/<instance>_matrices.xlsx` is written: nodes, distance (km = coordinate
+difference / 10), truck time (60·d/30 min), drone time (60·d/10 min) and a layered time matrix
+(depot/satellite arcs by truck, arcs with a customer by drone, forbidden arcs "–"). The values match the
+formula-based matrix in the team's Excel file.
 
-## Kod yapısı ve MATLAB karşılıkları
+## Code structure and MATLAB counterparts
 
-| Python | Repodaki dosya | Görev |
+| Python | Repository file | Role |
 |---|---|---|
-| `dsde/instance.py` | `extractdata.m`, `Ca1_*_TW.m` (Setting) | CSV okuma, mesafeler, filo, T1/T2 süreleri |
-| `dsde/decoder.py` | `aimFcn6.m`, `instert_cus.m` | Genotip → rota (öncelik skoru, en ucuz ekleme, rota silme, yerel arama) |
-| `dsde/evaluation.py` | `insert_sat.m`, `mfirst.m`, `msecond.m`, `time_violate.m`, `cap_realtime.m` | 1. kademe kurulumu, maliyetler, enerji, zaman penceresi ihlali |
-| `dsde/problem.py` | `Ca1_*_TW.m` (Evaluation) | Zaman penceresi gevşetme, elit güdümlü hibrit mutasyon (Denk. 52-53) |
-| `dsde/ndsort.py` | PlatEMO `NDSort.m`, `NDSort_Mod.m` | CDP ve DSDN-CDP sıralaması (Denk. 48-49) |
-| `dsde/selection.py` | `EnvironmentalSelection_M.m`, `ArchiveUpdate.m`, `OperatorDE.m` | Çevresel seçim, arşiv, DE operatörü |
-| `dsde/algorithm.py` | `DSDE.m` | Ana döngü (makaledeki Algoritma 1) |
-| `dsde/metrics.py` | PlatEMO `HV.m` | Hipervolüm (yazarların sonuçlarıyla aynı normalizasyon) |
+| `dsde/instance.py` | `extractdata.m`, `Ca1_*_TW.m` (Setting) | CSV reading, distances, fleet, T1/T2 times |
+| `dsde/decoder.py` | `aimFcn6.m`, `instert_cus.m` | Genotype → routes (priority score, cheapest insertion, route removal, local search) |
+| `dsde/local_search.py` | `LS_SA.m`, `LS_VNS.m`, `ls_neighbor.m`, `ls_isBetter.m` | SA and VNS local search |
+| `dsde/evaluation.py` | `insert_sat.m`, `mfirst.m`, `msecond.m`, `time_violate.m`, `cap_realtime.m` | 1st echelon construction, costs, energy, time window violation |
+| `dsde/problem.py` | `Ca1_*_TW.m` (Evaluation) | Time window relaxation, elite-guided hybrid mutation (Eq. 52-53) |
+| `dsde/ndsort.py` | PlatEMO `NDSort.m`, `NDSort_Mod.m` | CDP and DSDN-CDP sorting (Eq. 48-49) |
+| `dsde/selection.py` | `EnvironmentalSelection_M.m`, `ArchiveUpdate.m`, `OperatorDE.m` | Environmental selection, archive, DE operator |
+| `dsde/algorithm.py` | `DSDE.m` | Main loop (Algorithm 1 in the paper) |
+| `dsde/metrics.py` | PlatEMO `HV.m` | Hypervolume (same normalisation as the authors' results) |
+| `dsde/matrices.py` | team Excel file | Distance and time matrices |
+| `dsde/webapi.py` | – | JSON interface for the browser app |
 
-### Kodlama (genotip): 10 gerçel değer, [0, 1]
+### Encoding (genotype): 10 real values in [0, 1]
 
-* `x[0..5]`: 6 müşteri özelliğinin softmax ağırlıkları (zaman penceresi merkezi
-  ve genişliği, en yakın uydu mesafesi, talep, zaman boşluğu, yük-enerji
-  duyarlılığı). Skoru küçük olan müşteri önce eklenir.
-* `x[6..7]`: skora eklenen küçük sinüs bozulmasının fazı
-* `x[8]`: yerel arama yoğunluğu (3 / 5 / 10 tur)
+* `x[0..5]`: softmax weights of 6 customer features (time window centre and width, distance to the
+  nearest satellite, demand, time slack, load-energy sensitivity). The customer with the smaller score
+  is inserted first.
+* `x[6..7]`: phase of a small sine perturbation added to the score
+* `x[8]`: local search intensity (3 / 5 / 10 rounds)
 
-## Makaledeki bileşenlerin koddaki yeri
+## Where the paper's components are in the code
 
-| Makale | Kod |
+| Paper | Code |
 |---|---|
-| Dinamik kısıt toleransı ε (Denk. 51) | `algorithm.py`: ε eşiğinin altındaki CV seçim sırasında 0 sayılır |
-| Zaman pencerelerinin dinamik gevşetilmesi (Şekil 5c) | `problem.py`: pencereler ±y kadar genişletilir; y, bütçenin %80'inde 0 olur |
-| DSDN-CDP + dinamik niş yarıçapı N_R (Denk. 49-50) | `ndsort.nd_sort_mod`, `algorithm.py` (σ, durgunluk tespiti ile açılır) |
-| Elit güdümlü / elite çekilen mutasyon (Denk. 52-53) | `problem.py` (`evaluate`) |
-| DE mutasyonu (Denk. 54) + polinom mutasyon | `selection.operator_de` |
-| Son %20'de katı uygunluk | `algorithm.py`: CDP, orijinal pencerelerle |
+| Dynamic constraint tolerance ε (Eq. 51) | `algorithm.py`: CV below the ε threshold counts as 0 during selection |
+| Dynamic relaxation of time windows (Fig. 5c) | `problem.py`: windows are widened by ±y; y reaches 0 at 80% of the budget |
+| DSDN-CDP + dynamic niche radius N_R (Eq. 49-50) | `ndsort.nd_sort_mod`, `algorithm.py` (σ, switched on by stagnation detection) |
+| Elite-guided / elite-attracted mutation (Eq. 52-53) | `problem.py` (`evaluate`) |
+| DE mutation (Eq. 54) + polynomial mutation | `selection.operator_de` |
+| Strict feasibility in the last 20% | `algorithm.py`: CDP with the original windows |
 
-## Repoya göre bilinçli farklar
+## Deliberate differences from the repository
 
-Kod repoyu birebir izliyor. Sadece aşağıdaki noktalarda farklı davranıyor:
+The code follows the repository one to one. It behaves differently only in these points:
 
-1. **Çökme hatası:** `aimFcn6.m` içinde `All_routes2` hiç tanımlanmıyor.
-   `[routes2_cell{:}]` olarak tanımlandı (amaçlanan buydu).
-2. **ε hiç çalışmıyordu:** `DSDE.m` koşulu `Problem.maxFE <= Tc` (2000 ≤ 80)
-   hiçbir zaman doğru olmadığı için ε hep 0 kalıyordu. Makaledeki nesil tabanlı
-   kural (Denk. 51) kullanıldı. Kısıt değerleri kalıcı olarak sıfırlanmıyor,
-   sadece seçimde 0 sayılıyor (Algoritma 1, satır 24-27).
-3. **Gerçek uygunluk:** Repoda çözümler o neslin *gevşetilmiş* zaman
-   pencereleriyle değerlendiriliyor ve bu değerler arşive giriyor. Bu yüzden
-   gerçekte uygun olmayan çözümler (ör. Ca1_23_15'te f1 = 19.22) "uygun"
-   görünebiliyor. Burada her çözüm ayrıca **orijinal** pencerelerle de
-   değerlendiriliyor: seçim gevşetilmiş değerleri, arşiv/HV/raporlama ve son
-   %20'deki katı CDP orijinal değerleri kullanıyor.
-4. **σ:** `floor(|μ−t|/3)` 0 çıkabildiği için makaledeki `max(1, |μ−t|/3)`
-   kullanıldı.
-5. **θ:** `time_violate.m` içinde `tau_load = 5` sabit yazılmış (duyarlılık
-   analizinden kalmış olmalı). Makaledeki kıyaslama ayarı θ = 0 varsayılan
-   yapıldı. `--theta` ile değiştirilebilir.
+1. **Crash bug:** `All_routes2` is never defined in `aimFcn6.m`. It is defined as
+   `[routes2_cell{:}]` (the intended meaning).
+2. **ε never worked:** the condition `Problem.maxFE <= Tc` (2000 ≤ 80) in `DSDE.m` is never true,
+   so ε always stayed 0. The paper's generation-based rule (Eq. 51) is used. Constraint values are
+   not reset permanently, they only count as 0 during selection (Algorithm 1, lines 24-27).
+3. **True feasibility:** In the repository solutions are evaluated with that generation's *relaxed*
+   time windows and these values enter the archive. Solutions that are actually infeasible (e.g.
+   f1 = 19.22 on Ca1_23_15) can therefore look "feasible". Here every solution is also evaluated with
+   the **original** windows: selection uses the relaxed values, the archive/HV/reporting and the strict
+   CDP in the last 20% use the original values.
+4. **σ:** `floor(|μ−t|/3)` can be 0, so the paper's `max(1, |μ−t|/3)` is used.
+5. **θ:** `tau_load = 5` is hard-coded in `time_violate.m` (probably left over from the sensitivity
+   analysis). The paper's comparison setting θ = 0 is the default. It can be changed with `--theta`.
 
-Repoda olduğu gibi bırakılan ve bilinmesi gereken davranışlar:
+Behaviour kept as in the repository that is worth knowing:
 
-* **Kamyon zamanları:** `time_violate.m` / `msecond.m`, birden fazla kamyon
-  turu olduğunda indeks hatasına düşüyor ve `try/catch` tüm varış zamanlarını
-  0 yapıyor. Ayrıca uydu→uydu süresi yanlış satırdan okunuyor. Varsayılan olarak
-  bu davranış korunuyor (sonuçlar repoyla karşılaştırılabilsin diye).
-  `--fix-truck-time` düzeltilmiş hesabı kullanır.
-* `c1` (dron kapasite ihlali) `msecond.m`'de hiç güncellenmediği için hep 0.
-  Kapasite, kod çözücüde ekleme sırasında zaten kontrol ediliyor.
-* Kısıt vektörü `[c1, c2, c3, c4, c5]` ve `c5 = c1+c2+c3+c4` (repodaki gibi).
-* Birim maliyetler koddaki gibi: kamyon 0.1286 / mesafe birimi (mesafe =
-  koordinat/10), dron 0.001 / Wh.
+* **Truck times:** `time_violate.m` / `msecond.m` hit an index error when there is more than one truck
+  route, and `try/catch` sets all arrival times to 0. The satellite→satellite time is also read from the
+  wrong row. By default this behaviour is kept (so results stay comparable with the repository).
+  `--fix-truck-time` uses the corrected calculation.
+* `c1` (drone capacity violation) is never updated in `msecond.m`, so it is always 0. Capacity is
+  already checked during insertion in the decoder.
+* Constraint vector `[c1, c2, c3, c4, c5]` with `c5 = c1+c2+c3+c4` (as in the repository).
+* Unit costs as in the code: truck 0.1286 per distance unit (distance = coordinate/10), drone 0.001 per Wh.
 
-## Doğrulama
+## Validation
 
-* Ca1_23_15, seed 0: HV = **0.135585**. Yazarların repodaki 1. koşusu
+* Ca1_23_15, seed 0: HV = **0.135585**. The authors' 1st run in the repository
   (`Data/DSDE/DSDE_Ca1_23_15_TW_M2_D10_1.mat`): HV = 0.1355849205602672.
-  Bulunan çözüm (f1, f2) = (25.94, 1.611), makale Tablo 6 ile uyumlu (25.9, 1.6).
-* Diğer örnekler için aşağıdaki tabloya bakın.
+  The solution found, (f1, f2) = (25.94, 1.611), agrees with Table 6 of the paper (25.9, 1.6).
+* See the table below for the other instances.
 
-### Sonuçlar (N = 20, 2000 değerlendirme, seed 0'dan başlayarak)
+### Results (N = 20, 2000 evaluations, starting from seed 0)
 
-HV, PlatEMO `HV.m` ile aynı biçimde hesaplanıyor (yalnızca orijinal zaman
-pencerelerine göre uygun çözümler). "Repo" sütunu, yazarların
-`Data/DSDE` klasöründeki 12 koşunun ortalaması.
+HV is computed the same way as PlatEMO `HV.m` (only solutions feasible under the original time
+windows). The "Repo" column is the mean of the authors' 12 runs in the `Data/DSDE` folder.
 
-| Örnek | Koşu | HV ort. (std) | Repo HV ort. (std) | Süre [s] | Baskın olmayan çözümler (f1, f2), 1. koşu |
+| Instance | Runs | HV mean (std) | Repo HV mean (std) | Time [s] | Non-dominated solutions (f1, f2), 1st run |
 |---|---|---|---|---|---|
 | Ca1_23_15 | 4 | 0.1356 (0.0000) | 0.1358 (0.0002) | 21 | (25.94, 1.611) |
 | Ca1_35_15 | 4 | 0.0727 (0.0001) | 0.0728 (0.0001) | 20 | (29.30, 1.565), (32.66, 1.450) |
@@ -221,9 +220,8 @@ pencerelerine göre uygun çözümler). "Repo" sütunu, yazarların
 | Ca1_64_30 | 4 | 0.2092 (0.0013) | 0.2161 (0.0094) | 49 | (36.02, 2.831), (39.38, 2.606), (42.74, 2.498) |
 | Ca1_35_50 | 1 | 0.1923 | 0.2055 (0.0105) | 95 | |
 
-15 müşterili örnekler repoyla neredeyse aynı. 30 ve 50 müşteride HV biraz
-düşük; en belirgin fark Ca1_23_30'da. Muhtemel nedenler: yukarıdaki farklar
-(özellikle 3. madde: repo gevşetilmiş pencerelerle "uygun" sayılan çözümleri de
-tutuyor) ve repodaki sonuçların hangi kod sürümü/θ ile üretildiğinin
-bilinmemesi. 100 müşterili örnekler bu oturumda koşulmadı. Kod çözme süresine
-göre tahmin: koşu başına yaklaşık 10-12 dk.
+The 15-customer instances are almost identical to the repository. With 30 and 50 customers the HV is
+somewhat lower; the clearest difference is on Ca1_23_30. Likely causes: the differences above
+(especially point 3: the repository also keeps solutions that are only "feasible" under the relaxed
+windows) and not knowing which code version/θ produced the repository's results. The 100-customer
+instances were not run in this table; based on decoding time, a run takes about 10-12 minutes.

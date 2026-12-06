@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="tr">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -9,82 +9,82 @@
 <body>
 <header>
   <div>
-    <h1>İki kademeli kamyon–dron dağıtımı (2E-VRPLDTW)</h1>
-    <p class="subtitle">Makaledeki çözüm <b>DSDE</b> (Yu ve ark., 2027) ve rötuş adımı değiştirilmiş sürümleri
-      <b>DSDE+SA</b> ile <b>DSDE+VNS</b> · ENS001 Optimizasyon için Uygulama Geliştirme</p>
+    <h1>Two-echelon truck–drone delivery (2E-VRPLDTW)</h1>
+    <p class="subtitle">The paper's method <b>DSDE</b> (Yu et al., 2027) and our versions with a different local search step,
+      <b>DSDE+SA</b> and <b>DSDE+VNS</b> · ENS001 Application Development for Optimization</p>
   </div>
-  <div class="header-badge">Ca1 test örnekleri<br><span>Yu970623 / DSDE-2EVRPLDTW</span></div>
+  <div class="header-badge">Ca1 test instances<br><span>Yu970623 / DSDE-2EVRPLDTW</span></div>
 </header>
 
 <div class="layout">
   <aside>
-    <h3>1 · Test örneği</h3>
-    <label class="lbl" for="inst-select">Ca1 örneği</label>
+    <h3>1 · Test instance</h3>
+    <label class="lbl" for="inst-select">Ca1 instance</label>
     <select id="inst-select"></select>
     <p id="inst-hint" class="muted small"></p>
 
-    <h3>2 · Parametreler</h3>
+    <h3>2 · Parameters</h3>
     <div class="filter-grid">
       <div>
-        <label class="lbl" for="p-N">Popülasyon N</label>
+        <label class="lbl" for="p-N">Population N</label>
         <input type="number" id="p-N" value="20" min="4" step="1">
       </div>
       <div>
-        <label class="lbl" for="p-maxFE">Değerlendirme</label>
+        <label class="lbl" for="p-maxFE">Evaluations</label>
         <input type="number" id="p-maxFE" value="2000" min="40" step="20">
       </div>
       <div>
-        <label class="lbl" for="p-seed">Tohum (seed)</label>
+        <label class="lbl" for="p-seed">Random seed</label>
         <input type="number" id="p-seed" value="1000" step="1">
       </div>
       <div>
-        <label class="lbl" for="p-theta">θ (dk)</label>
+        <label class="lbl" for="p-theta">θ (min)</label>
         <input type="number" id="p-theta" value="0" min="0" step="1">
       </div>
     </div>
-    <label class="lbl" for="p-de">DE parametreleri</label>
+    <label class="lbl" for="p-de">DE parameters</label>
     <select id="p-de">
-      <option value="repo" selected>yazarların kodu (her nesil rastgele)</option>
-      <option value="paper">makale metni (CR = 1, F = 0.5)</option>
+      <option value="repo" selected>authors' code (random every generation)</option>
+      <option value="paper">paper text (CR = 1, F = 0.5)</option>
     </select>
-    <p class="muted small">Makaledeki ayarlar: N = 20, 2000 değerlendirme. Üç yöntem aynı tohumla, yani aynı
-      başlangıç popülasyonuyla çalışır.</p>
+    <p class="muted small">Paper settings: N = 20, 2000 evaluations. The three methods use the same seed, i.e. the
+      same initial population.</p>
 
-    <h3>3 · Çalıştır</h3>
-    <button id="btn-run-all" class="primary">▶ Üç yöntemi çalıştır</button>
+    <h3>3 · Run</h3>
+    <button id="btn-run-all" class="primary">▶ Run all three methods</button>
     <div class="row">
       <button data-run="reloc">DSDE</button>
       <button data-run="sa">DSDE+SA</button>
       <button data-run="vns">DSDE+VNS</button>
     </div>
-    <button id="btn-stop" class="stop" disabled>■ Durdur</button>
+    <button id="btn-stop" class="stop" disabled>■ Stop</button>
     <div class="progress-list">
       <div class="prog"><span class="prog-lbl c-reloc">DSDE</span><div class="bar"><div id="bar-reloc"></div></div><span id="txt-reloc" class="prog-txt">–</span></div>
       <div class="prog"><span class="prog-lbl c-sa">DSDE+SA</span><div class="bar"><div id="bar-sa"></div></div><span id="txt-sa" class="prog-txt">–</span></div>
       <div class="prog"><span class="prog-lbl c-vns">DSDE+VNS</span><div class="bar"><div id="bar-vns"></div></div><span id="txt-vns" class="prog-txt">–</span></div>
     </div>
-    <div id="status" class="status">Python ortamı yükleniyor…</div>
+    <div id="status" class="status">Loading the Python environment…</div>
 
     <div class="legend">
-      <h4>Harita açıklaması</h4>
-      <div><span class="lg lg-depot"></span> depo</div>
-      <div><span class="lg lg-sat"></span> uydu (aktarma noktası)</div>
-      <div><span class="lg lg-del"></span> teslimat müşterisi</div>
-      <div><span class="lg lg-pick"></span> toplama müşterisi</div>
-      <div><span class="lg lg-truck"></span> kamyon turu (1. kademe)</div>
-      <div><span class="lg lg-drone"></span> dron seferi (2. kademe)</div>
+      <h4>Map legend</h4>
+      <div><span class="lg lg-depot"></span> depot</div>
+      <div><span class="lg lg-sat"></span> satellite (transfer point)</div>
+      <div><span class="lg lg-del"></span> delivery customer</div>
+      <div><span class="lg lg-pick"></span> pickup customer</div>
+      <div><span class="lg lg-truck"></span> truck route (1st echelon)</div>
+      <div><span class="lg lg-drone"></span> drone trip (2nd echelon)</div>
     </div>
   </aside>
 
   <main>
     <nav class="tabs">
-      <button data-tab="problem" class="active">Problem ve Veri</button>
-      <button data-tab="reloc">DSDE (makale)</button>
+      <button data-tab="problem" class="active">Problem &amp; Data</button>
+      <button data-tab="reloc">DSDE (paper)</button>
       <button data-tab="sa">DSDE+SA</button>
       <button data-tab="vns">DSDE+VNS</button>
-      <button data-tab="compare">Karşılaştırma</button>
-      <button data-tab="bench">Deney sonuçları</button>
-      <button data-tab="about">Hakkında</button>
+      <button data-tab="compare">Comparison</button>
+      <button data-tab="bench">Experiment results</button>
+      <button data-tab="about">About</button>
     </nav>
 
     <section id="tab-problem" class="active">
@@ -92,60 +92,60 @@
         <div class="panel">
           <div class="map-wrap"><canvas id="map-problem"></canvas></div>
           <div class="row map-opts">
-            <label class="chk"><input type="checkbox" id="opt-labels" checked> düğüm adları</label>
-            <label class="chk"><input type="checkbox" id="opt-tw"> zaman pencereleri</label>
+            <label class="chk"><input type="checkbox" id="opt-labels" checked> node labels</label>
+            <label class="chk"><input type="checkbox" id="opt-tw"> time windows</label>
           </div>
         </div>
         <div class="panel">
-          <h4>Yüklenen örnek</h4>
+          <h4>Loaded instance</h4>
           <div id="inst-info"></div>
           <details open>
             <summary><b>Problem</b></summary>
-            <p>Kamyonlar paketleri <b>depodan uydulara</b> (aktarma noktalarına) taşır. Dronlar uydudan kalkar,
-              sırayla birkaç müşteriye <b>teslimat</b> ya da <b>toplama</b> yapar ve son müşteriye en yakın uyduya
-              döner. Her müşterinin bir <b>zaman penceresi</b> vardır; erken gelen dron havada bekler ve beklerken de
-              enerji harcar. Dronun gücü taşıdığı yüke bağlıdır:</p>
+            <p>Trucks carry parcels <b>from depots to satellites</b> (transfer points). Drones take off from a satellite,
+              serve several customers in sequence with <b>delivery</b> or <b>pickup</b>, and return to the satellite closest
+              to the last customer. Every customer has a <b>time window</b>; a drone that arrives early hovers and uses
+              energy while waiting. The drone's power depends on its load:</p>
             <p class="formula">P = (W + y)<sup>3/2</sup> · √( g³ / (2 ρ ζ n) )</p>
-            <p>İki maliyet birlikte en aza indirilir:</p>
-            <p class="formula">f<sub>1</sub> = 12,5 · (kamyon turu) + 3,36 · (dron seferi)</p>
-            <p class="formula">f<sub>2</sub> = 0,01286 · (kamyon km) + 0,0001 · (dron Wh)</p>
-            <p class="muted">İki hedef çekiştiği için tek bir en iyi çözüm yoktur; algoritma f<sub>1</sub> ile
-              f<sub>2</sub> arasındaki en iyi dengeleri (<b>Pareto çözümleri</b>) arar. Kalite ölçütü
-              <b>hipervolüm (HV)</b>: büyük olması iyidir.</p>
+            <p>Two costs are minimised together:</p>
+            <p class="formula">f<sub>1</sub> = 12.5 · (truck routes) + 3.36 · (drone trips)</p>
+            <p class="formula">f<sub>2</sub> = 0.01286 · (truck km) + 0.0001 · (drone Wh)</p>
+            <p class="muted">The two objectives conflict, so there is no single best solution; the algorithm looks for
+              the best trade-offs between f<sub>1</sub> and f<sub>2</sub> (<b>Pareto solutions</b>). Quality is measured by
+              the <b>hypervolume (HV)</b>: higher is better.</p>
           </details>
           <details>
-            <summary><b>Kısıtlar</b></summary>
+            <summary><b>Constraints</b></summary>
             <ul>
-              <li>Her müşteri tam bir kez, zaman penceresi içinde ziyaret edilir</li>
-              <li>Dron yükü 10 kg'ı, kamyon yükü 100 kg'ı aşamaz</li>
-              <li>Dron enerjisi (uçuş + bekleme) batarya kapasitesini (550 Wh) aşamaz</li>
-              <li>Dron, kamyon paketleri uyduya getirmeden kalkamaz (kademeler arası senkronizasyon)</li>
-              <li>Dron son müşteriden sonra en yakın uyduya döner</li>
+              <li>Every customer is visited exactly once, within its time window</li>
+              <li>Drone load cannot exceed 10 kg, truck load cannot exceed 100 kg</li>
+              <li>Drone energy (flight + hovering) cannot exceed the battery capacity (550 Wh)</li>
+              <li>A drone cannot leave before the truck has brought the parcels to the satellite (echelon synchronisation)</li>
+              <li>After the last customer the drone returns to the nearest satellite</li>
             </ul>
           </details>
           <details>
-            <summary><b>Parametreler (makaledeki Tablo 2)</b></summary>
+            <summary><b>Parameters (Table 2 of the paper)</b></summary>
             <table class="tbl">
-              <tr><th>Sembol</th><th>Değer</th><th>Anlamı</th></tr>
-              <tr><td>h<sup>(1)</sup> / h<sup>(2)</sup></td><td>12,5 $ / 3,36 $</td><td>kamyon turu / dron seferi başlatma</td></tr>
-              <tr><td>K<sup>(1)</sup> / K<sup>(2)</sup></td><td>100 kg / 10 kg</td><td>kamyon / dron kapasitesi</td></tr>
-              <tr><td>c<sub>v</sub> / c<sub>u</sub></td><td>0,01286 $/km / 0,0001 $/Wh</td><td>kamyon km / dron enerji maliyeti</td></tr>
-              <tr><td>f<sub>v</sub> / f<sub>u</sub></td><td>30 km/sa / 10 km/sa</td><td>kamyon / dron hızı</td></tr>
-              <tr><td>E</td><td>550 Wh</td><td>dron batarya kapasitesi</td></tr>
-              <tr><td>W, ρ, ζ, g, n</td><td>5 kg, 1,225, 10 cm², 9,81, 4</td><td>dron gövdesi, hava yoğunluğu, pervane alanı, yerçekimi, rotor</td></tr>
+              <tr><th>Symbol</th><th>Value</th><th>Meaning</th></tr>
+              <tr><td>h<sup>(1)</sup> / h<sup>(2)</sup></td><td>$12.5 / $3.36</td><td>start a truck route / drone trip</td></tr>
+              <tr><td>K<sup>(1)</sup> / K<sup>(2)</sup></td><td>100 kg / 10 kg</td><td>truck / drone capacity</td></tr>
+              <tr><td>c<sub>v</sub> / c<sub>u</sub></td><td>0.01286 $/km / 0.0001 $/Wh</td><td>truck km / drone energy cost</td></tr>
+              <tr><td>f<sub>v</sub> / f<sub>u</sub></td><td>30 km/h / 10 km/h</td><td>truck / drone speed</td></tr>
+              <tr><td>E</td><td>550 Wh</td><td>drone battery capacity</td></tr>
+              <tr><td>W, ρ, ζ, g, n</td><td>5 kg, 1.225, 10 cm², 9.81, 4</td><td>drone frame, air density, propeller area, gravity, rotors</td></tr>
             </table>
           </details>
         </div>
       </div>
       <div class="panel">
         <div class="row matrix-head">
-          <h4>Mesafe ve süre matrisleri</h4>
+          <h4>Distance and time matrices</h4>
           <select id="mat-select">
-            <option value="Mesafe_km">Mesafe (km) = √(Δx² + Δy²) / 10</option>
-            <option value="Sure_Kamyon_dk">Kamyon süresi (dk) = 60 · d / 30</option>
-            <option value="Sure_Drone_dk">Dron süresi (dk) = 60 · d / 10</option>
-            <option value="Sure_Kademeli_dk">Kademeli süre (dk): depo/uydu kamyon, müşteri dron, yasak “–”</option>
-            <option value="Dugumler">Düğümler (koordinat, zaman penceresi, talep)</option>
+            <option value="Distance_km">Distance (km) = √(Δx² + Δy²) / 10</option>
+            <option value="Time_Truck_min">Truck time (min) = 60 · d / 30</option>
+            <option value="Time_Drone_min">Drone time (min) = 60 · d / 10</option>
+            <option value="Time_Layered_min">Layered time (min): depot/satellite by truck, customer by drone, forbidden “–”</option>
+            <option value="Nodes">Nodes (coordinates, time window, demand)</option>
           </select>
           <button id="btn-mat-csv">⬇ CSV</button>
         </div>
@@ -162,11 +162,11 @@
       <p id="cmp-verdict" class="verdict"></p>
       <div class="grid-2">
         <div class="panel">
-          <h4>Pareto çözümleri (üç yöntem)</h4>
+          <h4>Pareto solutions (three methods)</h4>
           <canvas id="cmp-front" class="chart" height="300"></canvas>
         </div>
         <div class="panel">
-          <h4>HV yakınsaması</h4>
+          <h4>HV convergence</h4>
           <canvas id="cmp-hv" class="chart" height="300"></canvas>
         </div>
       </div>
@@ -175,15 +175,15 @@
         <div class="panel"><h4 class="c-sa">DSDE+SA</h4><div class="map-wrap map-small"><canvas id="cmp-map-sa"></canvas></div></div>
         <div class="panel"><h4 class="c-vns">DSDE+VNS</h4><div class="map-wrap map-small"><canvas id="cmp-map-vns"></canvas></div></div>
       </div>
-      <p class="muted">Haritalarda her yöntemin f<sub>1</sub> + f<sub>2</sub> toplamı en küçük olan çözümü
-        gösteriliyor. Üç yöntem de aynı başlangıç popülasyonu, aynı hamleler ve aynı rötuş bütçesiyle çalışır;
-        aradaki fark yalnızca rötuş yönteminden gelir.</p>
+      <p class="muted">Each map shows the solution with the smallest f<sub>1</sub> + f<sub>2</sub> for that method. All
+        three methods use the same initial population, the same moves and the same local search budget, so any
+        difference comes only from the local search method.</p>
     </section>
 
     <section id="tab-bench">
       <div class="panel">
         <div class="row matrix-head">
-          <h4>12 Ca1 örneğinde önceden hesaplanmış sonuçlar</h4>
+          <h4>Precomputed results on the 12 Ca1 instances</h4>
           <button id="btn-bench-csv">⬇ CSV</button>
         </div>
         <p id="bench-note" class="muted"></p>
@@ -196,34 +196,34 @@
 
     <section id="tab-about">
       <div class="panel about">
-        <h3>Bu uygulama neyi gösteriyor?</h3>
+        <h3>What this application shows</h3>
         <table class="tbl">
-          <tr><th>Proje gereği</th><th>Uygulamadaki yeri</th></tr>
-          <tr><td>Makalenin problemini, modelini ve kısıtlarını anlamak</td><td><i>Problem ve Veri</i>: amaç fonksiyonları, kısıtlar, Tablo 2 parametreleri, mesafe/süre matrisleri</td></tr>
-          <tr><td>Makaledeki algoritmayı uygulamak</td><td><i>DSDE (makale)</i>: HDE, dinamik kısıt toleransı, DSDN-CDP niş seçimi, arşiv; yazarların kodunun Python karşılığı</td></tr>
-          <tr><td>Alternatif yöntem önermek ve uygulamak</td><td><i>DSDE+SA</i> ve <i>DSDE+VNS</i>: decoder'ın rötuş adımı benzetimli tavlama ve değişken komşuluk araması ile yapılır</td></tr>
-          <tr><td>Yöntemleri karşılaştırmak</td><td><i>Karşılaştırma</i> (canlı koşu) ve <i>Deney sonuçları</i> (12 örnek, önceden hesaplanmış)</td></tr>
+          <tr><th>Project requirement</th><th>Where in the app</th></tr>
+          <tr><td>Understand the problem, model and constraints of the paper</td><td><i>Problem &amp; Data</i>: objective functions, constraints, Table 2 parameters, distance/time matrices</td></tr>
+          <tr><td>Implement the paper's algorithm</td><td><i>DSDE (paper)</i>: HDE, dynamic constraint relaxation, DSDN-CDP niche selection, archive; a Python port of the authors' code</td></tr>
+          <tr><td>Propose and implement an alternative method</td><td><i>DSDE+SA</i> and <i>DSDE+VNS</i>: the decoder's local search step is done by simulated annealing and variable neighbourhood search</td></tr>
+          <tr><td>Compare the methods</td><td><i>Comparison</i> (live run) and <i>Experiment results</i> (12 instances, precomputed)</td></tr>
         </table>
-        <h3>Üç sürüm</h3>
+        <h3>Three versions</h3>
         <table class="tbl">
-          <tr><th>Sürüm</th><th>Rötuşu kim yapıyor?</th><th>Takılınca ne yapar?</th></tr>
-          <tr><td class="c-reloc"><b>DSDE</b></td><td>Orijinal: aynı rota içinde taşıma</td><td>İlk iyileşmede durur</td></tr>
-          <tr><td class="c-sa"><b>DSDE+SA</b></td><td>Benzetimli tavlama, 5 hamle rastgele</td><td>Sıcaklığa bağlı olasılıkla daha kötü planı kabul eder</td></tr>
-          <tr><td class="c-vns"><b>DSDE+VNS</b></td><td>Değişken komşuluk araması, 5 hamle küçükten büyüğe</td><td>Daha büyük hamle türüne geçer</td></tr>
+          <tr><th>Version</th><th>Local search</th><th>When stuck</th></tr>
+          <tr><td class="c-reloc"><b>DSDE</b></td><td>Original: relocate within the same route</td><td>Stops at the first local optimum</td></tr>
+          <tr><td class="c-sa"><b>DSDE+SA</b></td><td>Simulated annealing, 5 moves at random</td><td>Accepts a worse plan with a temperature-dependent probability</td></tr>
+          <tr><td class="c-vns"><b>DSDE+VNS</b></td><td>Variable neighbourhood search, 5 moves from small to large</td><td>Switches to a larger move type</td></tr>
         </table>
-        <p class="muted">Hamleler: rota içi taşıma, rota içi yer değiştirme, rota içi ters çevirme (2-opt), başka drona
-          verme (boşalan sefer silinir), dronlar arası takas. Karşılaştırma kuralı her yerde aynı: önce kısıt ihlali,
-          eşitse f<sub>1</sub> + f<sub>2</sub>. Rötuş bütçesi karar vektörünün son elemanına göre 30, 50 ya da 100
-          plan değerlendirmesidir.</p>
-        <h3>Nasıl çalışıyor?</h3>
-        <p>Algoritma tarayıcıda, projedeki <code>dsde/</code> klasöründeki Python kodunun aynısıyla çalışır
-          (<a href="https://pyodide.org">Pyodide</a>, internet gerekmez). Tarayıcıdaki Python bilgisayardakinden
-          yaklaşık 2–3 kat yavaştır; bu yüzden 15 ve 30 müşterili örnekler canlı çalıştırmaya uygundur, 50 ve 100
-          müşterili örneklerin sonuçları <i>Deney sonuçları</i> sekmesinde hazır durur.</p>
-        <p>Yerelde açmak için proje klasöründe <code>python arayuz.py</code> çalıştırın.</p>
-        <h3>Kaynak</h3>
-        <p>Yu ve ark. (2027), <i>Multi-objective two-echelon vehicle-drone routing with load-dependent drone under
-          pickup delivery time windows</i>, Transportation Research Part E. Kod: github.com/Yu970623/DSDE-2EVRPLDTW</p>
+        <p class="muted">Moves: intra-route relocate, intra-route swap, intra-route reversal (2-opt), move to another
+          drone (an emptied trip is removed), inter-drone swap. The comparison rule is the same everywhere: first the
+          constraint violation, then f<sub>1</sub> + f<sub>2</sub>. The local search budget is 30, 50 or 100 plan
+          evaluations, set by the last element of the decision vector.</p>
+        <h3>How it works</h3>
+        <p>The algorithm runs in the browser with exactly the Python code in the project's <code>dsde/</code> folder
+          (<a href="https://pyodide.org">Pyodide</a>, no internet needed). Python in the browser is about 2–3 times
+          slower than on the desktop, so the 15 and 30 customer instances suit live runs; results for the 50 and 100
+          customer instances are ready in the <i>Experiment results</i> tab.</p>
+        <p>To open it locally, run <code>python app.py</code> in the project folder.</p>
+        <h3>Reference</h3>
+        <p>Yu et al. (2027), <i>Multi-objective two-echelon vehicle-drone routing with load-dependent drone under
+          pickup delivery time windows</i>, Transportation Research Part E. Code: github.com/Yu970623/DSDE-2EVRPLDTW</p>
       </div>
     </section>
   </main>
@@ -234,7 +234,7 @@
     <div class="panel">
       <div class="map-wrap"><canvas class="m-map"></canvas></div>
       <div class="anim-controls">
-        <button class="m-play">▶ Oynat</button>
+        <button class="m-play">▶ Play</button>
         <input type="range" class="m-range" min="0" max="1000" value="1000">
         <select class="m-speed">
           <option value="0.25">0.5×</option>
@@ -244,22 +244,22 @@
         <span class="m-clock muted"></span>
       </div>
       <div class="row">
-        <button class="m-png">⬇ Harita PNG</button>
-        <button class="m-json">⬇ Çözüm JSON</button>
+        <button class="m-png">⬇ Map as PNG</button>
+        <button class="m-json">⬇ Solution JSON</button>
       </div>
-      <h4>Kamyon turları (1. kademe)</h4>
+      <h4>Truck routes (1st echelon)</h4>
       <div class="m-trucks table-wrap"></div>
-      <h4>Dron seferleri (2. kademe)</h4>
+      <h4>Drone trips (2nd echelon)</h4>
       <div class="m-drones table-wrap"></div>
     </div>
     <div class="panel">
       <div class="m-info"></div>
       <div class="m-cards cards small-cards"></div>
-      <h4>Pareto çözümleri <span class="muted">(satıra tıklayınca haritada gösterilir)</span></h4>
+      <h4>Pareto solutions <span class="muted">(click a row to show it on the map)</span></h4>
       <div class="m-pareto table-wrap"></div>
-      <h4>Pareto cephesi</h4>
+      <h4>Pareto front</h4>
       <canvas class="m-front chart" height="230"></canvas>
-      <h4>HV yakınsaması</h4>
+      <h4>HV convergence</h4>
       <canvas class="m-hv chart" height="200"></canvas>
     </div>
   </div>

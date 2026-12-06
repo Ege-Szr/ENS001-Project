@@ -14,12 +14,12 @@ async function boot() {
   py.FS.mkdirTree("/app/data/Ca1");
   for (const f of PY_FILES) {
     const r = await fetch(ROOT + "dsde/" + f, { cache: "no-store" });
-    if (!r.ok) throw new Error("dsde/" + f + " okunamadı");
+    if (!r.ok) throw new Error("could not read dsde/" + f);
     py.FS.writeFile("/app/dsde/" + f, await r.text());
   }
   for (const c of CASES) {
     const r = await fetch(ROOT + "data/Ca1/" + encodeURIComponent(c) + ".csv");
-    if (!r.ok) throw new Error(c + ".csv okunamadı");
+    if (!r.ok) throw new Error("could not read " + c + ".csv");
     py.FS.writeFile("/app/data/Ca1/" + c + ".csv", await r.text());
   }
   py.runPython("import sys\nsys.path.insert(0, '/app')\nfrom dsde.webapi import run_json, instance_json");

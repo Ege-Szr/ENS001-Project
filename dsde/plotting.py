@@ -81,18 +81,18 @@ def plot_convergence(history, path, title=""):
 
 def plot_hv_comparison(rows, path):
     names = list(dict.fromkeys(r["instance"] for r in rows))
-    labels = list(dict.fromkeys(r.get("method", "Bizim DSDE") for r in rows))
+    labels = list(dict.fromkeys(r.get("method", "DSDE") for r in rows))
     colors = ["#1f3b73", "#3a8fb7", "#7bb662", "#b5546b"]
 
     def get(n, l, key):
         for r in rows:
-            if r["instance"] == n and r.get("method", "Bizim DSDE") == l:
+            if r["instance"] == n and r.get("method", "DSDE") == l:
                 return float(r[key])
         return np.nan
 
     series = [(l, [get(n, l, "hv_mean") for n in names], [get(n, l, "hv_std") for n in names], colors[k % 4])
               for k, l in enumerate(labels)]
-    series.append(("Yazarlar (repo)", [get(n, labels[0], "repo_hv_mean") for n in names],
+    series.append(("Authors (repo)", [get(n, labels[0], "repo_hv_mean") for n in names],
                    [get(n, labels[0], "repo_hv_std") for n in names], "#e9a23b"))
     x = np.arange(len(names))
     w = 0.8 / len(series)
@@ -103,12 +103,12 @@ def plot_hv_comparison(rows, path):
         pos = x - 0.4 + w * (k + 0.5)
         ax.bar(pos, np.nan_to_num(m), w, yerr=sd, capsize=2, color=col, label=lab)
         for i in np.where(~np.isfinite(m))[0]:
-            ax.text(pos[i], top * 0.02, "uygun çözüm\nbulunamadı", rotation=90,
+            ax.text(pos[i], top * 0.02, "no feasible\nsolution", rotation=90,
                     ha="center", va="bottom", fontsize=6, color=col)
     ax.set_xticks(x)
     ax.set_xticklabels(names, rotation=45, ha="right")
-    ax.set_ylabel("HV (ortalama ± std)")
-    ax.set_title("Ca1 örneklerinde HV karşılaştırması")
+    ax.set_ylabel("HV (mean ± std)")
+    ax.set_title("HV comparison on the Ca1 instances")
     ax.legend(fontsize=8)
     ax.grid(axis="y", alpha=0.25)
     fig.tight_layout()
