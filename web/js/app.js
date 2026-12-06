@@ -1,6 +1,6 @@
 const METHODS = ["reloc", "sa", "vns"];
 const LABEL = { reloc: "DSDE", sa: "DSDE+SA", vns: "DSDE+VNS" };
-const COLOR = { reloc: "#1f3b73", sa: "#0e7490", vns: "#15803d", repo: "#d97706" };
+const COLOR = { reloc: "#3730a3", sa: "#0f766e", vns: "#4d7c0f", repo: "#c2410c" };
 const INSTANCES = [
   ["Ca1_23_15", 2, 3, 15], ["Ca1_35_15", 3, 5, 15], ["Ca1_64_15", 6, 4, 15],
   ["Ca1_23_30", 2, 3, 30], ["Ca1_35_30", 3, 5, 30], ["Ca1_64_30", 6, 4, 30],
