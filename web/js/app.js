@@ -1,6 +1,6 @@
 const METHODS = ["reloc", "sa", "vns"];
 const LABEL = { reloc: "DSDE", sa: "DSDE+SA", vns: "DSDE+VNS" };
-const COLOR = { reloc: "#3730a3", sa: "#0f766e", vns: "#4d7c0f", repo: "#c2410c" };
+const COLOR = { reloc: "#6366f1", sa: "#0d9488", vns: "#65a30d", repo: "#ea580c" };
 const INSTANCES = [
   ["Ca1_23_15", 2, 3, 15], ["Ca1_35_15", 3, 5, 15], ["Ca1_64_15", 6, 4, 15],
   ["Ca1_23_30", 2, 3, 30], ["Ca1_35_30", 3, 5, 30], ["Ca1_64_30", 6, 4, 30],
@@ -157,6 +157,16 @@ function markTab(m) {
   if (b && !b.querySelector(".dot")) b.insertAdjacentHTML("beforeend", '<span class="dot"></span>');
 }
 
+function hideBoot() {
+  const b = $("#boot");
+  if (b && !b.classList.contains("hide")) { b.classList.add("hide"); setTimeout(() => b.remove(), 600); }
+}
+
+function bootMsg(t, err) {
+  const m = $("#boot-msg");
+  if (m) { m.textContent = t; if (err) $("#boot").classList.add("err"); }
+}
+
 function clearMarks() { $$(".tabs .dot").forEach((d) => d.remove()); }
 
 async function loadInstance(name) {
@@ -170,6 +180,7 @@ async function loadInstance(name) {
   METHODS.forEach((m) => { setProgress(m, 0, "–"); renderMethod(m); });
   renderProblem();
   renderCompare();
+  hideBoot();
   setStatus(`${name} loaded: ${state.inst.nd} depots, ${state.inst.ns} satellites, ${state.inst.nc} customers. Press ▶ to run.`, "ok");
 }
 
@@ -179,6 +190,15 @@ function renderProblem() {
   if (!inst) return;
   const nDel = inst.delivery.filter(Boolean).length;
   const dem = inst.demand.reduce((a, b) => a + b, 0);
+  const kpi = (icon, v, k, s) => `<div class="kpi"><div class="kpi-ico">${icon}</div><div><div class="kpi-v">${v}</div><div class="kpi-k">${k}</div>${s ? `<div class="kpi-s">${s}</div>` : ""}</div></div>`;
+  const tw = inst.windows;
+  $("#kpis").innerHTML =
+    kpi("■", inst.nd, "Depots", "truck bases") +
+    kpi("◆", inst.ns, "Satellites", "transfer points") +
+    kpi("●", inst.nc, "Customers", `${nDel} delivery · ${inst.nc - nDel} pickup`) +
+    kpi("⚖", fmt(dem, 1) + " kg", "Total demand", "drone limit 10 kg") +
+    kpi("⏱", `${Math.min(...tw.map((w) => w[0]))}–${Math.max(...tw.map((w) => w[1]))}`, "Time horizon (min)", "hard windows") +
+    kpi("⚡", fmt(inst.E, 0) + " Wh", "Drone battery", "load-dependent power");
   $("#inst-info").innerHTML = `<table class="tbl">
     <tr><td>Instance</td><td><b>${inst.name}</b> (${inst.case}.csv)</td></tr>
     <tr><td>Depots / satellites / customers</td><td>${inst.nd} / ${inst.ns} / ${inst.nc}</td></tr>
@@ -326,7 +346,7 @@ function renderMethod(m) {
     vns: "DSDE+VNS: the local search step is variable neighbourhood search. Moves are tried from small to large; without improvement it switches to the next, larger move type.",
   }[m];
   if (!r) {
-    info.innerHTML = `<p>${desc}</p><p class="empty">${state.running[m] ? "Running…" : "Not run yet. Start it with ▶ on the left."}</p>`;
+    info.innerHTML = `<p>${desc}</p><p class="empty">${state.running[m] ? "Running…" : "Not run yet. Start it with ▶ in the control panel."}</p>`;
     $(".m-cards", sec).innerHTML = "";
     $(".m-pareto", sec).innerHTML = "";
     $(".m-trucks", sec).innerHTML = "";
@@ -387,19 +407,22 @@ function renderCompare() {
   const have = METHODS.filter((m) => state.results[m]);
   const cards = $("#cmp-cards");
   if (!have.length) {
-    cards.innerHTML = '<div class="panel empty" style="grid-column:1/-1">To compare, press ▶ <b>Run all three methods</b> on the left.</div>';
+    cards.innerHTML = '<div class="panel empty" style="grid-column:1/-1">To compare, press ▶ <b>Run all three methods</b> in the control panel.</div>';
     $("#cmp-verdict").textContent = "";
     Viz.empty($("#cmp-front"), "No result");
     Viz.empty($("#cmp-hv"), "No result");
     METHODS.forEach((m) => Viz.drawMap($("#cmp-map-" + m), state.inst, null, { small: true }));
     return;
   }
+  const okHv = have.map((m) => state.results[m].hv).filter((h) => h !== null && isFinite(h));
+  const topHv = okHv.length ? Math.max(...okHv) : null;
+  const nTop = topHv === null ? 0 : okHv.filter((h) => Math.abs(h - topHv) < 1e-4).length;
   cards.innerHTML = METHODS.map((m) => {
     const r = state.results[m];
+    const win = r && topHv !== null && nTop < okHv.length && r.hv !== null && Math.abs(r.hv - topHv) < 1e-4;
     if (!r) return `<div class="card method-card ${m}"><h5 class="c-${m}">${LABEL[m]}</h5><p class="muted">${state.running[m] ? "running…" : "not run"}</p></div>`;
     const b = state.selected[m] !== null ? r.solutions[state.selected[m]] : null;
-    return `<div class="card method-card ${m}"><h5 class="c-${m}">${LABEL[m]}</h5><table>
-      <tr><td>HV</td><td>${fmt(r.hv)}</td></tr>
+    return `<div class="card method-card ${m} ${win ? "winner" : ""}"><h5 class="c-${m}">${LABEL[m]}${win ? '<span class="badge">🏆 best HV</span>' : ""}</h5><div class="big-hv">${fmt(r.hv)}<span>HV</span></div><table>
       <tr><td>Pareto solutions</td><td>${r.solutions.length}</td></tr>
       <tr><td>Most balanced f1 / f2</td><td>${b ? fmt(b.f1, 2) + " / " + fmt(b.f2, 3) : "–"}</td></tr>
       <tr><td>Trucks / drones</td><td>${b ? b.trucks.length + " / " + b.drones.length : "–"}</td></tr>
@@ -519,12 +542,13 @@ function init() {
   updateRunButtons();
   if (location.protocol === "file:") {
     setStatus("This page was opened directly from a file, so the browser cannot load Python. Run 'python app.py' in the project folder.", "err");
+    bootMsg("Opened as a file: the browser cannot start Python here. Run 'python app.py' in the project folder.", true);
     return;
   }
   METHODS.forEach(makeWorker);
   loadBench();
   setStatus("Loading the Python environment (a few seconds the first time)…", "busy");
-  loadInstance(sel.value).catch((e) => setStatus("Could not load: " + e.message, "err"));
+  loadInstance(sel.value).catch((e) => { setStatus("Could not load: " + e.message, "err"); bootMsg("Could not load: " + e.message, true); });
 }
 
 document.addEventListener("DOMContentLoaded", init);

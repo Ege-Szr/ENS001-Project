@@ -7,66 +7,90 @@
 <link rel="stylesheet" href="web/css/style.css">
 </head>
 <body>
-<header>
-  <div>
-    <h1>Two-echelon truck–drone delivery (2E-VRPLDTW)</h1>
-    <p class="subtitle">The paper's method <b>DSDE</b> (Yu et al., 2027) and our versions with a different local search step,
-      <b>DSDE+SA</b> and <b>DSDE+VNS</b> · ENS001 Application Development for Optimization</p>
+<div id="boot" class="boot">
+  <div class="boot-card">
+    <div class="boot-logo"><span></span><span></span><span></span><span></span></div>
+    <h2>DSDE Routing Lab</h2>
+    <p id="boot-msg">Starting Python in your browser…</p>
+    <div class="boot-bar"><div></div></div>
   </div>
-  <div class="header-badge">Ca1 test instances<br><span>Yu970623 / DSDE-2EVRPLDTW</span></div>
+</div>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="logo"><span></span><span></span><span></span><span></span></div>
+    <div>
+      <h1>DSDE Routing Lab <span class="tag">2E-VRPLDTW</span></h1>
+      <p class="subtitle">Two-echelon truck–drone delivery with time windows · <b>DSDE</b> (Yu et al., 2027) vs. <b>DSDE+SA</b> and <b>DSDE+VNS</b></p>
+    </div>
+  </div>
+  <div class="header-badge"><b>ENS001</b><span>Application Development for Optimization</span></div>
+  <nav class="tabs">
+    <button data-tab="problem" class="active"><i>◉</i>Problem &amp; Data</button>
+    <button data-tab="reloc"><i class="c-reloc">●</i>DSDE (paper)</button>
+    <button data-tab="sa"><i class="c-sa">●</i>DSDE+SA</button>
+    <button data-tab="vns"><i class="c-vns">●</i>DSDE+VNS</button>
+    <button data-tab="compare"><i>⇄</i>Comparison</button>
+    <button data-tab="bench"><i>▤</i>Experiment results</button>
+    <button data-tab="about"><i>ⓘ</i>About</button>
+  </nav>
 </header>
 
 <div class="layout">
   <aside>
-    <h3>1 · Test instance</h3>
-    <label class="lbl" for="inst-select">Ca1 instance</label>
-    <select id="inst-select"></select>
-    <p id="inst-hint" class="muted small"></p>
-
-    <h3>2 · Parameters</h3>
-    <div class="filter-grid">
-      <div>
-        <label class="lbl" for="p-N">Population N</label>
-        <input type="number" id="p-N" value="20" min="4" step="1">
-      </div>
-      <div>
-        <label class="lbl" for="p-maxFE">Evaluations</label>
-        <input type="number" id="p-maxFE" value="2000" min="40" step="20">
-      </div>
-      <div>
-        <label class="lbl" for="p-seed">Random seed</label>
-        <input type="number" id="p-seed" value="1000" step="1">
-      </div>
-      <div>
-        <label class="lbl" for="p-theta">θ (min)</label>
-        <input type="number" id="p-theta" value="0" min="0" step="1">
-      </div>
+    <div class="side-card">
+      <h3><span class="ico"><svg viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg></span>Instance</h3>
+      <select id="inst-select"></select>
+      <p id="inst-hint" class="hint"></p>
     </div>
-    <label class="lbl" for="p-de">DE parameters</label>
-    <select id="p-de">
-      <option value="repo" selected>authors' code (random every generation)</option>
-      <option value="paper">paper text (CR = 1, F = 0.5)</option>
-    </select>
-    <p class="muted small">Paper settings: N = 20, 2000 evaluations. The three methods use the same seed, i.e. the
-      same initial population.</p>
 
-    <h3>3 · Run</h3>
-    <button id="btn-run-all" class="primary">▶ Run all three methods</button>
-    <div class="row">
-      <button data-run="reloc">DSDE</button>
-      <button data-run="sa">DSDE+SA</button>
-      <button data-run="vns">DSDE+VNS</button>
+    <div class="side-card">
+      <h3><span class="ico"><svg viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg></span>Algorithm settings</h3>
+      <div class="filter-grid">
+        <div>
+          <label class="lbl" for="p-N">Population N</label>
+          <input type="number" id="p-N" value="20" min="4" step="1">
+        </div>
+        <div>
+          <label class="lbl" for="p-maxFE">Evaluations</label>
+          <input type="number" id="p-maxFE" value="2000" min="40" step="20">
+        </div>
+        <div>
+          <label class="lbl" for="p-seed">Random seed</label>
+          <input type="number" id="p-seed" value="1000" step="1">
+        </div>
+        <div>
+          <label class="lbl" for="p-theta">θ (min)</label>
+          <input type="number" id="p-theta" value="0" min="0" step="1">
+        </div>
+      </div>
+      <label class="lbl" for="p-de">DE parameters</label>
+      <select id="p-de">
+        <option value="repo" selected>authors' code (random every generation)</option>
+        <option value="paper">paper text (CR = 1, F = 0.5)</option>
+      </select>
+      <p class="hint">Paper settings: N = 20, 2000 evaluations. All methods share the seed, so they start from the same population.</p>
     </div>
-    <button id="btn-stop" class="stop" disabled>■ Stop</button>
-    <div class="progress-list">
-      <div class="prog"><span class="prog-lbl c-reloc">DSDE</span><div class="bar"><div id="bar-reloc"></div></div><span id="txt-reloc" class="prog-txt">–</span></div>
-      <div class="prog"><span class="prog-lbl c-sa">DSDE+SA</span><div class="bar"><div id="bar-sa"></div></div><span id="txt-sa" class="prog-txt">–</span></div>
-      <div class="prog"><span class="prog-lbl c-vns">DSDE+VNS</span><div class="bar"><div id="bar-vns"></div></div><span id="txt-vns" class="prog-txt">–</span></div>
-    </div>
-    <div id="status" class="status">Loading the Python environment…</div>
 
-    <div class="legend">
-      <h4>Map legend</h4>
+    <div class="side-card run-card">
+      <h3><span class="ico"><svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg></span>Run</h3>
+      <button id="btn-run-all" class="primary">▶ Run all three methods</button>
+      <div class="row">
+        <button data-run="reloc">DSDE</button>
+        <button data-run="sa">DSDE+SA</button>
+        <button data-run="vns">DSDE+VNS</button>
+      </div>
+      <button id="btn-stop" class="stop" disabled>■ Stop</button>
+      <div class="progress-list">
+        <div class="prog"><span class="prog-lbl c-reloc">DSDE</span><div class="bar"><div id="bar-reloc"></div></div><span id="txt-reloc" class="prog-txt">–</span></div>
+        <div class="prog"><span class="prog-lbl c-sa">DSDE+SA</span><div class="bar"><div id="bar-sa"></div></div><span id="txt-sa" class="prog-txt">–</span></div>
+        <div class="prog"><span class="prog-lbl c-vns">DSDE+VNS</span><div class="bar"><div id="bar-vns"></div></div><span id="txt-vns" class="prog-txt">–</span></div>
+      </div>
+      <div id="status" class="status">Loading the Python environment…</div>
+    </div>
+
+    <div class="side-card legend">
+      <h3><span class="ico"><svg viewBox="0 0 24 24"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z M9 3v15 M15 6v15"/></svg></span>Map legend</h3>
       <div><span class="lg lg-depot"></span> depot</div>
       <div><span class="lg lg-sat"></span> satellite (transfer point)</div>
       <div><span class="lg lg-del"></span> delivery customer</div>
@@ -77,17 +101,8 @@
   </aside>
 
   <main>
-    <nav class="tabs">
-      <button data-tab="problem" class="active">Problem &amp; Data</button>
-      <button data-tab="reloc">DSDE (paper)</button>
-      <button data-tab="sa">DSDE+SA</button>
-      <button data-tab="vns">DSDE+VNS</button>
-      <button data-tab="compare">Comparison</button>
-      <button data-tab="bench">Experiment results</button>
-      <button data-tab="about">About</button>
-    </nav>
-
     <section id="tab-problem" class="active">
+      <div id="kpis" class="kpis"></div>
       <div class="grid-2">
         <div class="panel">
           <div class="map-wrap"><canvas id="map-problem"></canvas></div>
