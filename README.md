@@ -11,6 +11,8 @@ The code was ported line by line to Python from the authors' MATLAB/PlatEMO repo
 [Yu970623/DSDE-2EVRPLDTW](https://github.com/Yu970623/DSDE-2EVRPLDTW). **Only the Ca1
 instances** (12 instances) from the repository are used.
 
+**Live app:** https://ege-szr.github.io/ENS001-Project/
+
 ## Problem (short summary)
 
 * **1st echelon:** Trucks carry delivery parcels from depots to satellites.
@@ -25,7 +27,9 @@ instances** (12 instances) from the repository are used.
 
 ## Interface
 
-There is a browser interface that needs no installation. In the project folder:
+**DSDE Routing Lab** is a browser interface that needs no installation. It is online at
+https://ege-szr.github.io/ENS001-Project/ (GitHub Pages, published from the `main` branch). To open it
+locally, run this in the project folder:
 
 ```bash
 python app.py
@@ -34,11 +38,14 @@ python app.py
 This opens `index.html` in the browser. The algorithm runs in the browser with exactly the Python code
 in the `dsde/` folder ([Pyodide](https://pyodide.org), bundled in `web/pyodide/`; no internet needed). Tabs:
 
+The left control panel selects the instance, sets the algorithm parameters (N, evaluations, seed, θ, DE
+parameters) and runs one or all three methods with live progress bars.
+
 | Tab | Content |
 |---|---|
-| Problem & Data | Instance map, objective functions, constraints, Table 2 parameters, distance/time matrices (CSV download) |
+| Problem & Data | Instance statistics, instance map, objective functions, constraints, Table 2 parameters, distance/time matrices (CSV download) |
 | DSDE (paper) / DSDE+SA / DSDE+VNS | Route map and animation, truck routes, drone trips (load, energy), Pareto solutions, Pareto front, HV convergence |
-| Comparison | The three methods' results from the same run side by side |
+| Comparison | The three methods' results from the same run side by side; the method with the highest HV is marked |
 | Experiment results | Precomputed results on the 12 Ca1 instances (`web/data/results.json`) |
 | About | Methods and references |
 
@@ -55,7 +62,11 @@ python web/build_results.py results
 ```
 
 If the page is opened directly from a file (`file://`), the browser cannot load Python; open it with
-`app.py` or through GitHub Pages.
+`app.py` or through the link above.
+
+The empty `.nojekyll` file in the project root tells GitHub Pages to publish the files as they are.
+Without it, files starting with an underscore (such as `dsde/__init__.py`) are not published and the app
+cannot start. Every push to `main` updates the online app within 1–2 minutes.
 
 ## Installation and running
 
