@@ -1,238 +1,187 @@
-# ENS001-Project: DSDE for the 2E-VRPLDTW (Ca1 instances)
+# ENS001 Project - DSDE on the Ca1 instances
 
-This folder is a Python implementation of the **DSDE** algorithm (Decision Space Diversity
-Enhancement constrained multi-objective hybrid Differential Evolution) from the paper:
+ENS001 course project. We implemented the DSDE algorithm from this paper in Python:
 
-> F. Yu, C. Li, Q. Chen, Y. Li, Y. Chen, X. Yang. *Multi-objective two-echelon
-> vehicle-drone routing with load-dependent drone under pickup delivery time
-> windows.* Transportation Research Part E 217 (2027) 105195.
+F. Yu, C. Li, Q. Chen, Y. Li, Y. Chen, X. Yang. Multi-objective two-echelon vehicle-drone routing with
+load-dependent drone under pickup delivery time windows. Transportation Research Part E 217 (2027) 105195.
 
-The code was ported line by line to Python from the authors' MATLAB/PlatEMO repository:
-[Yu970623/DSDE-2EVRPLDTW](https://github.com/Yu970623/DSDE-2EVRPLDTW). **Only the Ca1
-instances** (12 instances) from the repository are used.
+We started from the authors' MATLAB code (https://github.com/Yu970623/DSDE-2EVRPLDTW) and rewrote it in
+Python. We only use the 12 Ca1 instances. On top of DSDE we added two versions where the local search step
+is done with simulated annealing (DSDE+SA) and variable neighbourhood search (DSDE+VNS).
 
-**Live app:** https://ege-szr.github.io/ENS001-Project/
+Web app: https://ege-szr.github.io/ENS001-Project/
 
-## Problem (short summary)
+## The problem
 
-* **1st echelon:** Trucks carry delivery parcels from depots to satellites.
-* **2nd echelon:** Drones take off from a satellite, serve customers in sequence with delivery
-  or pickup, and return to the satellite **nearest** to the last customer.
-* **Constraints:** Hard time windows, drone capacity (10 kg), battery (550 Wh).
-  The drone's power depends on its current load: `P = (W + y)^(3/2) · sqrt(g³ / (2ρζn))`.
-  A drone that arrives early hovers, which also uses energy.
-* **Objectives (both minimised):**
-  * `f1` = activation cost = 12.5 · (truck routes) + 3.36 · (drone trips)
-  * `f2` = operating cost = truck distance cost + drone energy cost
+Trucks bring parcels from the depots to satellites. Drones start from a satellite, visit some customers
+(delivery or pickup) and fly back to the satellite closest to the last customer. Every customer has a time
+window. Drone capacity is 10 kg and the battery is 550 Wh. The drone power depends on the load it carries,
+P = (W + y)^(3/2) * sqrt(g^3 / (2 rho zeta n)), and waiting in the air also uses energy.
 
-## Interface
+There are two objectives, both minimised:
 
-**DSDE Routing Lab** is a browser interface that needs no installation. It is online at
-https://ege-szr.github.io/ENS001-Project/ (GitHub Pages, published from the `main` branch). To open it
-locally, run this in the project folder:
+- f1 = 12.5 * (number of truck routes) + 3.36 * (number of drone trips)
+- f2 = truck distance cost + drone energy cost
 
-```bash
-python app.py
-```
+## How to run
 
-This opens `index.html` in the browser. The algorithm runs in the browser with exactly the Python code
-in the `dsde/` folder ([Pyodide](https://pyodide.org), bundled in `web/pyodide/`; no internet needed). Tabs:
-
-The left control panel selects the instance, sets the algorithm parameters (N, evaluations, seed, θ, DE
-parameters) and runs one or all three methods with live progress bars.
-
-| Tab | Content |
-|---|---|
-| Problem & Data | Instance statistics, instance map, objective functions, constraints, Table 2 parameters, distance/time matrices (CSV download) |
-| DSDE (paper) / DSDE+SA / DSDE+VNS | Route map and animation, truck routes, drone trips (load, energy), Pareto solutions, Pareto front, HV convergence |
-| Comparison | The three methods' results from the same run side by side; the method with the highest HV is marked |
-| Experiment results | Precomputed results on the 12 Ca1 instances (`web/data/results.json`) |
-| About | Methods and references |
-
-Python in the browser is about 2–3 times slower than on the desktop: on a 15-customer instance the three
-methods together take about 40 seconds. Results for the 50 and 100 customer instances are in the
-*Experiment results* tab. To refresh that tab's data:
-
-```bash
-python run_dsde.py -r 8
-```
-
-```bash
-python web/build_results.py results
-```
-
-If the page is opened directly from a file (`file://`), the browser cannot load Python; open it with
-`app.py` or through the link above.
-
-The empty `.nojekyll` file in the project root tells GitHub Pages to publish the files as they are.
-Without it, files starting with an underscore (such as `dsde/__init__.py`) are not published and the app
-cannot start. Every push to `main` updates the online app within 1–2 minutes.
-
-## Installation and running
+Install the packages:
 
 ```bash
 pip install -r requirements.txt
 ```
 
+Run everything (12 instances, DSDE / DSDE+SA / DSDE+VNS, 1 run each). This is also what the Run button in
+VS Code does:
+
 ```bash
 python run_dsde.py
 ```
+
+Some other examples:
 
 ```bash
 python run_dsde.py -i Ca1_23_15 --ls reloc
 ```
 
 ```bash
-python run_dsde.py -i all -r 8 -w 4 -o results
+python run_dsde.py -i all -r 8 -o results
 ```
+
+Tests:
 
 ```bash
 python tests/test_dsde.py
 ```
 
-| Option | Default | Description |
+Options of run_dsde.py:
+
+| Option | Default | Meaning |
 |---|---|---|
-| `-i` | `all` | Instance names or `all` (the 12 Ca1 instances) |
-| `-r` | 1 | Independent runs per instance (8 in the paper) |
-| `-w` | number of CPUs | Number of parallel processes |
-| `--ls` | `all` | Local search: `reloc` (original DSDE), `sa`, `vns` or `all` (all three) |
-| `--N` / `--maxFE` | 20 / 2000 | Population / evaluation budget (as in the paper) |
-| `--de-params` | `repo` | `repo`: CR, F, proM, disM random every generation (DSDE.m); `paper`: CR=1, F=0.5 |
-| `--theta` | 0 | Parcel preparation time θ at the satellite (min). The paper's comparisons use θ=0 |
-| `--fix-truck-time` | off | Fixes the repository's bug in truck arrival times (see below) |
-| `--plot` | on | Route, Pareto set and HV convergence plots |
+| `-i` | `all` | instance names, or `all` |
+| `-r` | 1 | runs per instance (the paper uses 8) |
+| `-w` | number of CPUs | parallel processes |
+| `--ls` | `all` | `reloc` (original DSDE), `sa`, `vns` or `all` |
+| `--N`, `--maxFE` | 20, 2000 | population size and evaluations, same as the paper |
+| `--de-params` | `repo` | `repo` = random CR, F every generation like DSDE.m, `paper` = CR 1, F 0.5 |
+| `--theta` | 0 | parcel preparation time at the satellite (min) |
+| `--fix-truck-time` | off | fixes the truck arrival time bug in the original code (see below) |
+| `--plot` | on | saves route, Pareto and HV plots |
 
-Instance names have the form `Ca1_<depots><satellites>_<customers>`: `Ca1_23_15` = 2 depots,
-3 satellites, 15 customers. The data files are in `data/Ca1/` (taken from the repository's
-`Instance/` folder).
+Instance names look like `Ca1_23_15`: 2 depots, 3 satellites, 15 customers. The data is in `data/Ca1/`.
 
-### Outputs (`-o` folder)
+Outputs (in `results/` by default):
 
-* `<instance>_<method>_run<k>.json`: HV, time, non-dominated solutions (truck and drone routes in
-  readable form, e.g. `S2 -> C5 -> C9 -> S1`), generation history
-* `<instance>_<method>_run<k>_routes.png`, `_front.png`, `_hv.png`: plots (with `--plot`)
-* `summary.csv` and `summary.xlsx`: mean HV per instance and method, together with the authors' HV from the repository
-* `hv_comparison.png`: HV of all methods and the authors on every instance
-* `matrices/<instance>_matrices.xlsx`: distance and time matrices
+- `summary.xlsx` and `summary.csv`: HV of every method next to the HV of the authors' runs. The
+  Comparison sheet also has run times, local search gain and the Wilcoxon test against DSDE (needs at
+  least 2 runs)
+- `hv_comparison.png`: bar chart of all instances
+- `<instance>_<method>_run<k>.json` and the png plots for each run
+- `matrices/<instance>_matrices.xlsx`: distance and time matrices
 
-## DSDE+SA and DSDE+VNS
+## Web app
 
-The decoder's local search step can be done in three ways; the rest of DSDE (HDE, dynamic constraint
-relaxation, niche selection) is the same in all three:
+The app shows the instance, runs the three methods and draws the routes, Pareto front and HV curve. It
+uses Pyodide, so the same Python code from `dsde/` runs inside the browser. You can open it from the link
+above, or locally with:
 
-| Version | Local search |
-|---|---|
-| DSDE | Original: relocate within the same route, stops at the first local optimum |
-| DSDE+SA | Simulated annealing: accepts a worse plan with a temperature-dependent probability |
-| DSDE+VNS | Variable neighbourhood search: switches to a larger move type when stuck |
+```bash
+python app.py
+```
 
-SA and VNS use the same five moves (`dsde/local_search.py`): intra-route relocate, intra-route swap,
-intra-route 2-opt, inter-route relocate (an emptied drone trip is removed) and inter-route swap. Both
-start from the same initial plan with the same budget (30, 50 or 100 plan evaluations depending on x[8]).
-The comparison rule is the same everywhere: first the total constraint violation, then f1 + f2. SA never
-accepts a plan with a larger constraint violation. For the same run number all three versions use the
-same initial population.
+Do not open `index.html` by double clicking, the browser cannot load Python from a file. The
+`.nojekyll` file is needed for GitHub Pages, otherwise `dsde/__init__.py` is not published.
 
-The **Comparison** sheet in `summary.xlsx` shows for every instance the HV of the three versions and the
-authors, the run times, the local search gain (how many percent the local search improves the plan) and
-the result of the Wilcoxon rank-sum test (against DSDE: `+` better, `-` worse, `=` no difference; needs at
-least 2 runs).
+The Experiment results tab reads `web/data/results.json`. To update it after a new experiment:
 
-## Distance and time matrices
+```bash
+python web/build_results.py results
+```
 
-For every instance `matrices/<instance>_matrices.xlsx` is written: nodes, distance (km = coordinate
-difference / 10), truck time (60·d/30 min), drone time (60·d/10 min) and a layered time matrix
-(depot/satellite arcs by truck, arcs with a customer by drone, forbidden arcs "–"). The values match the
-formula-based matrix in the team's Excel file.
+Python in the browser is slower than on the computer, so the 15 and 30 customer instances are the ones
+that make sense to run live. A 15 customer instance takes about 40 seconds for all three methods.
 
-## Code structure and MATLAB counterparts
+## SA and VNS
 
-| Python | Repository file | Role |
+Only the local search inside the decoder changes, the rest of DSDE is the same.
+
+- DSDE: moves a customer inside the same route and stops at the first improvement (original code)
+- DSDE+SA: simulated annealing, can accept a worse plan with some probability depending on the temperature
+- DSDE+VNS: tries small moves first and goes to bigger moves when it gets stuck
+
+SA and VNS use the same 5 moves (`dsde/local_search.py`): relocate and swap inside a route, 2-opt inside
+a route, move a customer to another drone, swap between two drones. They get the same budget (30, 50 or
+100 evaluations depending on x[8]). A plan is better if it has less constraint violation, and if that is
+equal, a smaller f1 + f2. With the same run number all three methods start from the same population, so
+the comparison is fair.
+
+## Matrices
+
+For each instance we write the distance matrix (km, coordinate difference / 10), truck time (60*d/30 min),
+drone time (60*d/10 min) and a combined matrix where depot/satellite arcs use the truck, customer arcs use
+the drone and arcs that are not allowed are "-". We checked that the values are the same as our Excel
+file with formulas.
+
+## Files
+
+| File | From the MATLAB code | What it does |
 |---|---|---|
-| `dsde/instance.py` | `extractdata.m`, `Ca1_*_TW.m` (Setting) | CSV reading, distances, fleet, T1/T2 times |
-| `dsde/decoder.py` | `aimFcn6.m`, `instert_cus.m` | Genotype → routes (priority score, cheapest insertion, route removal, local search) |
-| `dsde/local_search.py` | `LS_SA.m`, `LS_VNS.m`, `ls_neighbor.m`, `ls_isBetter.m` | SA and VNS local search |
-| `dsde/evaluation.py` | `insert_sat.m`, `mfirst.m`, `msecond.m`, `time_violate.m`, `cap_realtime.m` | 1st echelon construction, costs, energy, time window violation |
-| `dsde/problem.py` | `Ca1_*_TW.m` (Evaluation) | Time window relaxation, elite-guided hybrid mutation (Eq. 52-53) |
-| `dsde/ndsort.py` | PlatEMO `NDSort.m`, `NDSort_Mod.m` | CDP and DSDN-CDP sorting (Eq. 48-49) |
-| `dsde/selection.py` | `EnvironmentalSelection_M.m`, `ArchiveUpdate.m`, `OperatorDE.m` | Environmental selection, archive, DE operator |
-| `dsde/algorithm.py` | `DSDE.m` | Main loop (Algorithm 1 in the paper) |
-| `dsde/metrics.py` | PlatEMO `HV.m` | Hypervolume (same normalisation as the authors' results) |
-| `dsde/matrices.py` | team Excel file | Distance and time matrices |
-| `dsde/webapi.py` | – | JSON interface for the browser app |
+| `dsde/instance.py` | `extractdata.m`, `Ca1_*_TW.m` | reads the csv, distances, fleet |
+| `dsde/decoder.py` | `aimFcn6.m`, `instert_cus.m` | turns the 10 numbers into routes |
+| `dsde/local_search.py` | `LS_SA.m`, `LS_VNS.m`, `ls_neighbor.m`, `ls_isBetter.m` | SA and VNS |
+| `dsde/evaluation.py` | `insert_sat.m`, `mfirst.m`, `msecond.m`, `time_violate.m`, `cap_realtime.m` | costs, energy, time windows |
+| `dsde/problem.py` | `Ca1_*_TW.m` | window relaxation, elite guided mutation |
+| `dsde/ndsort.py` | `NDSort.m`, `NDSort_Mod.m` | CDP and DSDN-CDP sorting |
+| `dsde/selection.py` | `EnvironmentalSelection_M.m`, `ArchiveUpdate.m`, `OperatorDE.m` | selection, archive, DE |
+| `dsde/algorithm.py` | `DSDE.m` | main loop |
+| `dsde/metrics.py` | `HV.m` | hypervolume |
+| `dsde/matrices.py` | our Excel file | distance and time matrices |
+| `dsde/webapi.py` | | used by the web app |
 
-### Encoding (genotype): 10 real values in [0, 1]
+A solution is 10 numbers between 0 and 1. x[0..5] are the weights of 6 customer features (time window
+centre and width, distance to nearest satellite, demand, slack, load-energy effect), x[6..7] add a small
+sine noise to the score and x[8] decides how much local search is done.
 
-* `x[0..5]`: softmax weights of 6 customer features (time window centre and width, distance to the
-  nearest satellite, demand, time slack, load-energy sensitivity). The customer with the smaller score
-  is inserted first.
-* `x[6..7]`: phase of a small sine perturbation added to the score
-* `x[8]`: local search intensity (3 / 5 / 10 rounds)
+## Differences from the MATLAB code
 
-## Where the paper's components are in the code
+We tried to keep it the same as the authors' code. A few things had to be changed:
 
-| Paper | Code |
-|---|---|
-| Dynamic constraint tolerance ε (Eq. 51) | `algorithm.py`: CV below the ε threshold counts as 0 during selection |
-| Dynamic relaxation of time windows (Fig. 5c) | `problem.py`: windows are widened by ±y; y reaches 0 at 80% of the budget |
-| DSDN-CDP + dynamic niche radius N_R (Eq. 49-50) | `ndsort.nd_sort_mod`, `algorithm.py` (σ, switched on by stagnation detection) |
-| Elite-guided / elite-attracted mutation (Eq. 52-53) | `problem.py` (`evaluate`) |
-| DE mutation (Eq. 54) + polynomial mutation | `selection.operator_de` |
-| Strict feasibility in the last 20% | `algorithm.py`: CDP with the original windows |
+1. `All_routes2` is not defined in `aimFcn6.m` and the code crashes there. We used `[routes2_cell{:}]`.
+2. In `DSDE.m` the condition `Problem.maxFE <= Tc` is never true (2000 <= 80), so epsilon was always 0.
+   We used the rule from the paper (Eq. 51).
+3. The original code checks the archive with the relaxed time windows, so some solutions that break the
+   real windows look feasible (for example f1 = 19.22 on Ca1_23_15). We also evaluate every solution with
+   the original windows and use those values for the archive and HV.
+4. `floor(|mu - t| / 3)` can be 0, we used `max(1, |mu - t| / 3)` like the paper.
+5. `tau_load = 5` is fixed in `time_violate.m`. The paper compares with theta = 0, so our default is 0.
 
-## Deliberate differences from the repository
+Things we left the same as the original:
 
-The code follows the repository one to one. It behaves differently only in these points:
+- With more than one truck route `time_violate.m` / `msecond.m` get an index error and the try/catch sets
+  all truck times to 0. We kept this so the results can be compared, `--fix-truck-time` turns on the fixed
+  version.
+- `c1` (drone capacity violation) is always 0 because it is never updated in `msecond.m`. Capacity is
+  already checked in the decoder.
 
-1. **Crash bug:** `All_routes2` is never defined in `aimFcn6.m`. It is defined as
-   `[routes2_cell{:}]` (the intended meaning).
-2. **ε never worked:** the condition `Problem.maxFE <= Tc` (2000 ≤ 80) in `DSDE.m` is never true,
-   so ε always stayed 0. The paper's generation-based rule (Eq. 51) is used. Constraint values are
-   not reset permanently, they only count as 0 during selection (Algorithm 1, lines 24-27).
-3. **True feasibility:** In the repository solutions are evaluated with that generation's *relaxed*
-   time windows and these values enter the archive. Solutions that are actually infeasible (e.g.
-   f1 = 19.22 on Ca1_23_15) can therefore look "feasible". Here every solution is also evaluated with
-   the **original** windows: selection uses the relaxed values, the archive/HV/reporting and the strict
-   CDP in the last 20% use the original values.
-4. **σ:** `floor(|μ−t|/3)` can be 0, so the paper's `max(1, |μ−t|/3)` is used.
-5. **θ:** `tau_load = 5` is hard-coded in `time_violate.m` (probably left over from the sensitivity
-   analysis). The paper's comparison setting θ = 0 is the default. It can be changed with `--theta`.
+## Results
 
-Behaviour kept as in the repository that is worth knowing:
+Ca1_23_15 with seed 0 gives HV = 0.135585. The first run of the authors
+(`Data/DSDE/DSDE_Ca1_23_15_TW_M2_D10_1.mat`) has HV = 0.1355849205602672, and the solution
+(25.94, 1.611) matches Table 6 of the paper (25.9, 1.6).
 
-* **Truck times:** `time_violate.m` / `msecond.m` hit an index error when there is more than one truck
-  route, and `try/catch` sets all arrival times to 0. The satellite→satellite time is also read from the
-  wrong row. By default this behaviour is kept (so results stay comparable with the repository).
-  `--fix-truck-time` uses the corrected calculation.
-* `c1` (drone capacity violation) is never updated in `msecond.m`, so it is always 0. Capacity is
-  already checked during insertion in the decoder.
-* Constraint vector `[c1, c2, c3, c4, c5]` with `c5 = c1+c2+c3+c4` (as in the repository).
-* Unit costs as in the code: truck 0.1286 per distance unit (distance = coordinate/10), drone 0.001 per Wh.
+DSDE only, N = 20, 2000 evaluations. "Repo" is the mean of the authors' 12 runs.
 
-## Validation
+| Instance | Runs | HV mean (std) | Repo HV mean (std) | Time [s] |
+|---|---|---|---|---|
+| Ca1_23_15 | 4 | 0.1356 (0.0000) | 0.1358 (0.0002) | 21 |
+| Ca1_35_15 | 4 | 0.0727 (0.0001) | 0.0728 (0.0001) | 20 |
+| Ca1_64_15 | 4 | 0.1339 (0.0022) | 0.1374 (0.0015) | 18 |
+| Ca1_23_30 | 4 | 0.2044 (0.0137) | 0.2420 (0.0144) | 72 |
+| Ca1_35_30 | 4 | 0.1821 (0.0123) | 0.1850 (0.0153) | 68 |
+| Ca1_64_30 | 4 | 0.2092 (0.0013) | 0.2161 (0.0094) | 49 |
+| Ca1_35_50 | 1 | 0.1923 | 0.2055 (0.0105) | 95 |
 
-* Ca1_23_15, seed 0: HV = **0.135585**. The authors' 1st run in the repository
-  (`Data/DSDE/DSDE_Ca1_23_15_TW_M2_D10_1.mat`): HV = 0.1355849205602672.
-  The solution found, (f1, f2) = (25.94, 1.611), agrees with Table 6 of the paper (25.9, 1.6).
-* See the table below for the other instances.
-
-### Results (N = 20, 2000 evaluations, starting from seed 0)
-
-HV is computed the same way as PlatEMO `HV.m` (only solutions feasible under the original time
-windows). The "Repo" column is the mean of the authors' 12 runs in the `Data/DSDE` folder.
-
-| Instance | Runs | HV mean (std) | Repo HV mean (std) | Time [s] | Non-dominated solutions (f1, f2), 1st run |
-|---|---|---|---|---|---|
-| Ca1_23_15 | 4 | 0.1356 (0.0000) | 0.1358 (0.0002) | 21 | (25.94, 1.611) |
-| Ca1_35_15 | 4 | 0.0727 (0.0001) | 0.0728 (0.0001) | 20 | (29.30, 1.565), (32.66, 1.450) |
-| Ca1_64_15 | 4 | 0.1339 (0.0022) | 0.1374 (0.0015) | 18 | (25.94, 1.810), (29.30, 1.555) |
-| Ca1_23_30 | 4 | 0.2044 (0.0137) | 0.2420 (0.0144) | 72 | (36.02, 2.722), (39.38, 2.491) |
-| Ca1_35_30 | 4 | 0.1821 (0.0123) | 0.1850 (0.0153) | 68 | (39.38, 2.537) |
-| Ca1_64_30 | 4 | 0.2092 (0.0013) | 0.2161 (0.0094) | 49 | (36.02, 2.831), (39.38, 2.606), (42.74, 2.498) |
-| Ca1_35_50 | 1 | 0.1923 | 0.2055 (0.0105) | 95 | |
-
-The 15-customer instances are almost identical to the repository. With 30 and 50 customers the HV is
-somewhat lower; the clearest difference is on Ca1_23_30. Likely causes: the differences above
-(especially point 3: the repository also keeps solutions that are only "feasible" under the relaxed
-windows) and not knowing which code version/θ produced the repository's results. The 100-customer
-instances were not run in this table; based on decoding time, a run takes about 10-12 minutes.
+The 15 customer instances are almost the same as the authors. For 30 and 50 customers our HV is a bit
+lower, mostly on Ca1_23_30. We think the main reason is point 3 above, because the original code also keeps
+solutions that are only feasible with the relaxed windows. The results of all three methods on all 12
+instances are in the Experiment results tab of the web app.
