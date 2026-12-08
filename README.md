@@ -1,13 +1,13 @@
 # ENS001 Project - DSDE for the 2E-VRPLDTW
 
-ENS001 course project. I implemented the DSDE algorithm from this paper in Python:
+ENS001 course project. We implemented the DSDE algorithm from this paper in Python:
 
 F. Yu, C. Li, Q. Chen, Y. Li, Y. Chen, X. Yang. Multi-objective two-echelon vehicle-drone routing with
 load-dependent drone under pickup delivery time windows. Transportation Research Part E 217 (2027) 105195.
 
-I started from the authors' MATLAB code (https://github.com/Yu970623/DSDE-2EVRPLDTW) and rewrote it in
+We started from the authors' MATLAB code (https://github.com/Yu970623/DSDE-2EVRPLDTW) and rewrote it in
 Python. All 240 instances from the repository are included (groups Ca, Cb, Cc and Cd, 5 sets each,
-12 instances per set). On top of DSDE I added two versions where the local search step
+12 instances per set). On top of DSDE we added two versions where the local search step
 is done with simulated annealing (DSDE+SA) and variable neighbourhood search (DSDE+VNS).
 
 Web app: https://ege-szr.github.io/ENS001-Project/
@@ -127,9 +127,9 @@ the comparison is fair.
 
 ## Matrices
 
-For each instance I write the distance matrix (km, coordinate difference / 10), truck time (60*d/30 min),
+For each instance we write the distance matrix (km, coordinate difference / 10), truck time (60*d/30 min),
 drone time (60*d/10 min) and a combined matrix where depot/satellite arcs use the truck, customer arcs use
-the drone and arcs that are not allowed are "-". I checked that the values are the same as the project Excel
+the drone and arcs that are not allowed are "-". We checked that the values are the same as our Excel
 file with formulas.
 
 ## Files
@@ -145,7 +145,7 @@ file with formulas.
 | `dsde/selection.py` | `EnvironmentalSelection_M.m`, `ArchiveUpdate.m`, `OperatorDE.m` | selection, archive, DE |
 | `dsde/algorithm.py` | `DSDE.m` | main loop |
 | `dsde/metrics.py` | `HV.m` | hypervolume |
-| `dsde/matrices.py` | the project Excel file | distance and time matrices |
+| `dsde/matrices.py` | our Excel file | distance and time matrices |
 | `dsde/webapi.py` | | used by the web app |
 
 A solution is 10 numbers between 0 and 1. x[0..5] are the weights of 6 customer features (time window
@@ -154,21 +154,21 @@ sine noise to the score and x[8] decides how much local search is done.
 
 ## Differences from the MATLAB code
 
-I tried to keep it the same as the authors' code. A few things had to be changed:
+We tried to keep it the same as the authors' code. A few things had to be changed:
 
-1. `All_routes2` is not defined in `aimFcn6.m` and the code crashes there. I used `[routes2_cell{:}]`.
+1. `All_routes2` is not defined in `aimFcn6.m` and the code crashes there. We used `[routes2_cell{:}]`.
 2. In `DSDE.m` the condition `Problem.maxFE <= Tc` is never true (2000 <= 80), so epsilon was always 0.
-   I used the rule from the paper (Eq. 51).
+   We used the rule from the paper (Eq. 51).
 3. The original code checks the archive with the relaxed time windows, so some solutions that break the
-   real windows look feasible (for example f1 = 19.22 on Ca1_23_15). I also evaluate every solution with
+   real windows look feasible (for example f1 = 19.22 on Ca1_23_15). We also evaluate every solution with
    the original windows and use those values for the archive and HV.
-4. `floor(|mu - t| / 3)` can be 0, I used `max(1, |mu - t| / 3)` like the paper.
-5. `tau_load = 5` is fixed in `time_violate.m`. The paper compares with theta = 0, so my default is 0.
+4. `floor(|mu - t| / 3)` can be 0, we used `max(1, |mu - t| / 3)` like the paper.
+5. `tau_load = 5` is fixed in `time_violate.m`. The paper compares with theta = 0, so our default is 0.
 
-Things I left the same as the original:
+Things we left the same as the original:
 
 - With more than one truck route `time_violate.m` / `msecond.m` get an index error and the try/catch sets
-  all truck times to 0. I kept this so the results can be compared, `--fix-truck-time` turns on the fixed
+  all truck times to 0. We kept this so the results can be compared, `--fix-truck-time` turns on the fixed
   version.
 - `c1` (drone capacity violation) is always 0 because it is never updated in `msecond.m`. Capacity is
   already checked in the decoder.
@@ -191,7 +191,7 @@ DSDE only, N = 20, 2000 evaluations. "Repo" is the mean of the authors' 12 runs.
 | Ca1_64_30 | 4 | 0.2092 (0.0013) | 0.2161 (0.0094) | 49 |
 | Ca1_35_50 | 1 | 0.1923 | 0.2055 (0.0105) | 95 |
 
-The 15 customer instances are almost the same as the authors. For 30 and 50 customers my HV is a bit
-lower, mostly on Ca1_23_30. I think the main reason is point 3 above, because the original code also keeps
+The 15 customer instances are almost the same as the authors. For 30 and 50 customers our HV is a bit
+lower, mostly on Ca1_23_30. We think the main reason is point 3 above, because the original code also keeps
 solutions that are only feasible with the relaxed windows. The results of all three methods on all 240
 instances are in the Experiment results tab of the web app.
