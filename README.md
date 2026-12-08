@@ -138,10 +138,16 @@ the comparison is fair.
 
 ## Matrices
 
-For each instance we write the distance matrix (km, coordinate difference / 10), truck time (60*d/30 min),
-drone time (60*d/10 min) and a combined matrix where depot/satellite arcs use the truck, customer arcs use
-the drone and arcs that are not allowed are "-". We checked that the values are the same as our Excel
-file with formulas.
+For each instance we write four matrices:
+
+- distance (km, coordinate difference / 10), for every pair of nodes
+- truck time (60*d/30 min), only on truck arcs: depot - satellite and satellite - satellite
+- drone time (60*d/10 min), only on drone arcs: satellite - customer and customer - customer
+- a combined matrix with both, where every other arc (depot - depot, depot - customer) is "-"
+
+Arcs a vehicle cannot use are "-", so there is no drone time between a depot and a satellite and no truck
+time between a satellite and a customer. Where a value exists it is the same as in our Excel file with
+formulas.
 
 ## Files
 

@@ -19,14 +19,11 @@ def matrices(inst, scale=10.0):
     xy = np.vstack([inst.coord_dep, inst.coord_sat, inst.coord_cus])
     kind = ["depot"] * inst.num_dep + ["sat"] * inst.num_sat + ["cust"] * inst.num_cus
     dist = np.sqrt(((xy[:, None, :] - xy[None, :, :]) ** 2).sum(-1)) / scale
-    t_truck = 60.0 * dist / inst.v_truck
-    t_drone = 60.0 * dist / inst.V
-    layered = np.full(dist.shape, np.nan)
-    for i, a in enumerate(kind):
-        for j, b in enumerate(kind):
-            if (a == "depot" and b in ("depot", "cust")) or (a == "cust" and b == "depot"):
-                continue
-            layered[i, j] = t_drone[i, j] if "cust" in (a, b) else t_truck[i, j]
+    truck_arc = np.array([[{a, b} <= {"depot", "sat"} and (a, b) != ("depot", "depot") for b in kind] for a in kind])
+    drone_arc = np.array([[{a, b} <= {"sat", "cust"} and (a, b) != ("sat", "sat") for b in kind] for a in kind])
+    t_truck = np.where(truck_arc, 60.0 * dist / inst.v_truck, np.nan)
+    t_drone = np.where(drone_arc, 60.0 * dist / inst.V, np.nan)
+    layered = np.where(truck_arc, t_truck, np.where(drone_arc, t_drone, np.nan))
     return kind, {"Distance_km": dist, "Time_Truck_min": t_truck, "Time_Drone_min": t_drone,
                   "Time_Layered_min": layered}
 

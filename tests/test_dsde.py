@@ -35,8 +35,22 @@ def test_short_dsde_run():
     assert abs(res.hv_population - 0.1358) < 0.01
 
 
+def test_time_matrices_use_allowed_arcs():
+    from dsde.matrices import matrices
+    kind, M = matrices(load_instance("Ca1_35_30"))
+    k = np.array(kind)
+    def sub(name, a, b):
+        return M[name][np.ix_(k == a, k == b)]
+    assert np.isfinite(sub("Time_Truck_min", "depot", "sat")).all() and np.isfinite(sub("Time_Truck_min", "sat", "sat")).all()
+    assert np.isnan(sub("Time_Truck_min", "sat", "cust")).all() and np.isnan(sub("Time_Truck_min", "cust", "cust")).all()
+    assert np.isfinite(sub("Time_Drone_min", "sat", "cust")).all() and np.isfinite(sub("Time_Drone_min", "cust", "cust")).all()
+    assert np.isnan(sub("Time_Drone_min", "depot", "sat")).all() and np.isnan(sub("Time_Drone_min", "sat", "sat")).all()
+    assert np.isfinite(M["Distance_km"]).all()
+
+
 if __name__ == "__main__":
-    for f in [test_all_instances_load, test_decoder_strict_windows_matches_paper_table6, test_short_dsde_run]:
+    for f in [test_all_instances_load, test_decoder_strict_windows_matches_paper_table6, test_short_dsde_run,
+              test_time_matrices_use_allowed_arcs]:
         f()
         print("ok", f.__name__)
 

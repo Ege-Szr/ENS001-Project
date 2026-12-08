@@ -166,9 +166,9 @@
           <h4>Distance and time matrices</h4>
           <select id="mat-select">
             <option value="Distance_km">Distance (km) = √(Δx² + Δy²) / 10</option>
-            <option value="Time_Truck_min">Truck time (min) = 60 · d / 30</option>
-            <option value="Time_Drone_min">Drone time (min) = 60 · d / 10</option>
-            <option value="Time_Layered_min">Layered time (min): depot/satellite by truck, customer by drone, forbidden “–”</option>
+            <option value="Time_Truck_min">Truck time (min) = 60 · d / 30, only depot–satellite and satellite–satellite</option>
+            <option value="Time_Drone_min">Drone time (min) = 60 · d / 10, only satellite–customer and customer–customer</option>
+            <option value="Time_Layered_min">Layered time (min): truck and drone arcs together, other arcs “–”</option>
             <option value="Nodes">Nodes (coordinates, time window, demand)</option>
           </select>
           <button id="btn-mat-csv">⬇ CSV</button>
