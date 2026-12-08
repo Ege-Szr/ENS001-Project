@@ -20,7 +20,9 @@ def num(v):
 
 
 def main():
-    srcs = sys.argv[1:] or [os.path.join(ROOT, "results")]
+    args = sys.argv[1:]
+    append = "--append" in args
+    srcs = [a for a in args if a != "--append"] or [os.path.join(ROOT, "results")]
     files = []
     for src in srcs:
         if os.path.isfile(os.path.join(src, "summary.csv")):
@@ -34,6 +36,13 @@ def main():
     for f in files:
         with open(f, encoding="utf-8") as fh:
             rows += list(csv.DictReader(fh))
+    dst = os.path.join(ROOT, "web", "data", "results.json")
+    if append and os.path.exists(dst):
+        with open(dst, encoding="utf-8") as fh:
+            old = json.load(fh)
+        new_inst = {r["instance"] for r in rows}
+        rows = [{k: ("" if v is None else v) for k, v in r.items()} for r in old["rows"]
+                if r["instance"] not in new_inst] + rows
     order = {n: i for i, n in enumerate(problem_names())}
     rows.sort(key=lambda r: order.get(r["instance"], len(order)))
     out_rows = []
@@ -48,7 +57,6 @@ def main():
             + ("With a single run there is no standard deviation or statistical test; for 8 runs as in the paper "
                "run python run_dsde.py -r 8." if runs == 1 else "Tests: Wilcoxon rank-sum at the 5% level."))
     data = {"instances": instances, "methods": methods, "runs": runs, "note": note, "rows": out_rows}
-    dst = os.path.join(ROOT, "web", "data", "results.json")
     os.makedirs(os.path.dirname(dst), exist_ok=True)
     with open(dst, "w", encoding="utf-8") as fh:
         json.dump(data, fh, ensure_ascii=False, indent=1)

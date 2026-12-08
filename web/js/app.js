@@ -509,7 +509,8 @@ function renderBench() {
   }
   const series = methods.map((m) => ({ name: m, color: COLOR[{ "DSDE": "reloc", "DSDE+SA": "sa", "DSDE+VNS": "vns" }[m]] || "#64748b",
     values: names.map((n) => (get(n, m) ? get(n, m).hv_mean : null)), err: names.map((n) => (get(n, m) ? get(n, m).hv_std : 0)) }));
-  series.push({ name: "Authors (repo)", color: COLOR.repo, values: names.map((n) => (get(n, methods[0]) ? get(n, methods[0]).repo_hv_mean : null)),
+  const repoVals = names.map((n) => (get(n, methods[0]) ? get(n, methods[0]).repo_hv_mean : null));
+  if (repoVals.some((v) => v !== null)) series.push({ name: "Authors (repo)", color: COLOR.repo, values: repoVals,
     err: names.map((n) => (get(n, methods[0]) ? get(n, methods[0]).repo_hv_std : 0)) });
   Viz.barChart($("#bench-chart"), names, series, { ylabel: "HV (mean ± std)" });
   let h = "<table><tr><th>Instance</th>" + methods.map((m) => `<th class="num">${m} HV</th>`).join("") + '<th class="num">Authors HV</th>' +

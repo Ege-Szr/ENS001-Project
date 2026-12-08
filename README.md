@@ -101,11 +101,22 @@ python app.py
 Do not open `index.html` by double clicking, the browser cannot load Python from a file. The
 `.nojekyll` file is needed for GitHub Pages, otherwise `dsde/__init__.py` is not published.
 
-The Experiment results tab reads `web/data/results.json`. To update it after a new experiment
-(it accepts several result folders, or a folder with one subfolder per set):
+The Experiment results tab reads `web/data/results.json`. Right now it has the sets Ca1 to Ca5, Cb1 and
+Cb2 (84 instances, 1 run each). To rebuild it from a new experiment (it accepts several result folders, or
+a folder with one subfolder per set):
 
 ```bash
 python web/build_results.py results
+```
+
+To add more sets and keep the ones that are already there, run them and use `--append`:
+
+```bash
+python run_dsde.py -i Cb3 Cb4 Cb5 -o results_more
+```
+
+```bash
+python web/build_results.py --append results_more
 ```
 
 Python in the browser is slower than on the computer, so the 15 and 30 customer instances are the ones
@@ -193,5 +204,5 @@ DSDE only, N = 20, 2000 evaluations. "Repo" is the mean of the authors' 12 runs.
 
 The 15 customer instances are almost the same as the authors. For 30 and 50 customers our HV is a bit
 lower, mostly on Ca1_23_30. We think the main reason is point 3 above, because the original code also keeps
-solutions that are only feasible with the relaxed windows. The results of all three methods on all 240
-instances are in the Experiment results tab of the web app.
+solutions that are only feasible with the relaxed windows. The results of all three methods for the
+precomputed sets are in the Experiment results tab of the web app.
