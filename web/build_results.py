@@ -4,6 +4,8 @@ import os
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, ROOT)
+from dsde.instance import problem_names
 NUM = ["customers", "depots", "satellites", "runs", "hv_mean", "hv_std", "hv_best", "runs_without_feasible",
        "best_f1", "best_f2", "trucks", "drones", "time_mean_s", "repo_hv_mean", "repo_hv_std", "hv_diff_pct",
        "repo_time_s", "ls_gain_pct"]
@@ -18,9 +20,22 @@ def num(v):
 
 
 def main():
-    src = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, "results")
-    with open(os.path.join(src, "summary.csv"), encoding="utf-8") as fh:
-        rows = list(csv.DictReader(fh))
+    srcs = sys.argv[1:] or [os.path.join(ROOT, "results")]
+    files = []
+    for src in srcs:
+        if os.path.isfile(os.path.join(src, "summary.csv")):
+            files.append(os.path.join(src, "summary.csv"))
+        elif os.path.isdir(src):
+            files += sorted(os.path.join(src, d, "summary.csv") for d in os.listdir(src)
+                            if os.path.isfile(os.path.join(src, d, "summary.csv")))
+    if not files:
+        sys.exit("no summary.csv found in " + ", ".join(srcs))
+    rows = []
+    for f in files:
+        with open(f, encoding="utf-8") as fh:
+            rows += list(csv.DictReader(fh))
+    order = {n: i for i, n in enumerate(problem_names())}
+    rows.sort(key=lambda r: order.get(r["instance"], len(order)))
     out_rows = []
     for r in rows:
         o = {k: (num(v) if k in NUM else v) for k, v in r.items()}

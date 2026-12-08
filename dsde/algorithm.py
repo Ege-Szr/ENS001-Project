@@ -4,7 +4,7 @@ import time
 from dataclasses import dataclass, field
 import numpy as np
 from .metrics import hv_platemo
-from .problem import Ca1Problem
+from .problem import DSDEProblem
 from .ndsort import nd_sort
 from .selection import (archive_update, environmental_selection, neighbor_sort,operator_de, tournament_selection, uniform_point)
 
@@ -32,7 +32,7 @@ def _overall_cv(cons):
     return np.maximum(0, cons).sum(axis=1)
 
 
-def run_dsde(problem: Ca1Problem, cfg: DSDEConfig | None = None, rng=None, on_gen=None) -> DSDEResult:
+def run_dsde(problem: DSDEProblem, cfg: DSDEConfig | None = None, rng=None, on_gen=None) -> DSDEResult:
     cfg = cfg or DSDEConfig()
     rng = rng or problem.rng
     problem.maxFE = cfg.maxFE

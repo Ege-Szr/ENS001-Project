@@ -1,4 +1,4 @@
-# ENS001 Project - DSDE on the Ca1 instances
+# ENS001 Project - DSDE for the 2E-VRPLDTW
 
 ENS001 course project. I implemented the DSDE algorithm from this paper in Python:
 
@@ -6,7 +6,8 @@ F. Yu, C. Li, Q. Chen, Y. Li, Y. Chen, X. Yang. Multi-objective two-echelon vehi
 load-dependent drone under pickup delivery time windows. Transportation Research Part E 217 (2027) 105195.
 
 I started from the authors' MATLAB code (https://github.com/Yu970623/DSDE-2EVRPLDTW) and rewrote it in
-Python. I only use the 12 Ca1 instances. On top of DSDE I added two versions where the local search step
+Python. All 240 instances from the repository are included (groups Ca, Cb, Cc and Cd, 5 sets each,
+12 instances per set). On top of DSDE I added two versions where the local search step
 is done with simulated annealing (DSDE+SA) and variable neighbourhood search (DSDE+VNS).
 
 Web app: https://ege-szr.github.io/ENS001-Project/
@@ -31,14 +32,19 @@ Install the packages:
 pip install -r requirements.txt
 ```
 
-Run everything (12 instances, DSDE / DSDE+SA / DSDE+VNS, 1 run each). This is also what the Run button in
-VS Code does:
+Run everything (240 instances, DSDE / DSDE+SA / DSDE+VNS, 1 run each). This is also what the Run button in
+VS Code does. It takes long (several hours, the 100 customer instances are the slow ones), so for a quick
+run use one set:
 
 ```bash
 python run_dsde.py
 ```
 
 Some other examples:
+
+```bash
+python run_dsde.py -i Ca1
+```
 
 ```bash
 python run_dsde.py -i Ca1_23_15 --ls reloc
@@ -58,7 +64,7 @@ Options of run_dsde.py:
 
 | Option | Default | Meaning |
 |---|---|---|
-| `-i` | `all` | instance names, or `all` |
+| `-i` | `all` | `all`, a set like `Ca1` or `Cb3`, or instance names like `Cd2_35_50` |
 | `-r` | 1 | runs per instance (the paper uses 8) |
 | `-w` | number of CPUs | parallel processes |
 | `--ls` | `all` | `reloc` (original DSDE), `sa`, `vns` or `all` |
@@ -68,14 +74,17 @@ Options of run_dsde.py:
 | `--fix-truck-time` | off | fixes the truck arrival time bug in the original code (see below) |
 | `--plot` | on | saves route, Pareto and HV plots |
 
-Instance names look like `Ca1_23_15`: 2 depots, 3 satellites, 15 customers. The data is in `data/Ca1/`.
+Instance names look like `Ca1_23_15`: set Ca1, 2 depots, 3 satellites, 15 customers. The data is in
+`data/<set>/`. The MATLAB problem files of all sets are the same, only the csv file changes. The authors'
+results (`Data/DSDE/*.mat`) exist only for the Ca sets, they are in `data/authors_hv.csv`. For Cb, Cc
+and Cd there is no authors' HV to compare with.
 
 Outputs (in `results/` by default):
 
 - `summary.xlsx` and `summary.csv`: HV of every method next to the HV of the authors' runs. The
   Comparison sheet also has run times, local search gain and the Wilcoxon test against DSDE (needs at
   least 2 runs)
-- `hv_comparison.png`: bar chart of all instances
+- `hv_comparison_<set>.png`: bar chart for each set
 - `<instance>_<method>_run<k>.json` and the png plots for each run
 - `matrices/<instance>_matrices.xlsx`: distance and time matrices
 
@@ -92,7 +101,8 @@ python app.py
 Do not open `index.html` by double clicking, the browser cannot load Python from a file. The
 `.nojekyll` file is needed for GitHub Pages, otherwise `dsde/__init__.py` is not published.
 
-The Experiment results tab reads `web/data/results.json`. To update it after a new experiment:
+The Experiment results tab reads `web/data/results.json`. To update it after a new experiment
+(it accepts several result folders, or a folder with one subfolder per set):
 
 ```bash
 python web/build_results.py results
@@ -126,11 +136,11 @@ file with formulas.
 
 | File | From the MATLAB code | What it does |
 |---|---|---|
-| `dsde/instance.py` | `extractdata.m`, `Ca1_*_TW.m` | reads the csv, distances, fleet |
+| `dsde/instance.py` | `extractdata.m`, `C*_TW.m` | reads the csv, distances, fleet |
 | `dsde/decoder.py` | `aimFcn6.m`, `instert_cus.m` | turns the 10 numbers into routes |
 | `dsde/local_search.py` | `LS_SA.m`, `LS_VNS.m`, `ls_neighbor.m`, `ls_isBetter.m` | SA and VNS |
 | `dsde/evaluation.py` | `insert_sat.m`, `mfirst.m`, `msecond.m`, `time_violate.m`, `cap_realtime.m` | costs, energy, time windows |
-| `dsde/problem.py` | `Ca1_*_TW.m` | window relaxation, elite guided mutation |
+| `dsde/problem.py` | `C*_TW.m` | window relaxation, elite guided mutation |
 | `dsde/ndsort.py` | `NDSort.m`, `NDSort_Mod.m` | CDP and DSDN-CDP sorting |
 | `dsde/selection.py` | `EnvironmentalSelection_M.m`, `ArchiveUpdate.m`, `OperatorDE.m` | selection, archive, DE |
 | `dsde/algorithm.py` | `DSDE.m` | main loop |
@@ -183,5 +193,5 @@ DSDE only, N = 20, 2000 evaluations. "Repo" is the mean of the authors' 12 runs.
 
 The 15 customer instances are almost the same as the authors. For 30 and 50 customers my HV is a bit
 lower, mostly on Ca1_23_30. I think the main reason is point 3 above, because the original code also keeps
-solutions that are only feasible with the relaxed windows. The results of all three methods on all 12
+solutions that are only feasible with the relaxed windows. The results of all three methods on all 240
 instances are in the Experiment results tab of the web app.

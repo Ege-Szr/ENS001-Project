@@ -9,18 +9,22 @@ from concurrent.futures import ProcessPoolExecutor, as_completed
 import numpy as np
 from dsde.algorithm import DSDEConfig, run_dsde
 from dsde.evaluation import EvalConfig
-from dsde.instance import load_instance, problem_names
+from dsde.instance import CATEGORIES, DATA_ROOT, category_of, load_instance, problem_names
 from dsde.matrices import write_matrices
-from dsde.problem import Ca1Problem
+from dsde.problem import DSDEProblem
 
-REPO_HV = {
-    "Ca1_23_15": (0.1358, 0.0002, 0, 38.2), "Ca1_35_15": (0.0728, 0.0001, 0, 29.4),
-    "Ca1_64_15": (0.1374, 0.0015, 0, 36.9), "Ca1_23_30": (0.2420, 0.0144, 0, 113.9),
-    "Ca1_35_30": (0.1850, 0.0153, 0, 96.5), "Ca1_64_30": (0.2161, 0.0094, 0, 131.5),
-    "Ca1_23_50": (0.1525, 0.0093, 0, 240.6), "Ca1_35_50": (0.2055, 0.0105, 0, 261.5),
-    "Ca1_64_50": (0.1581, 0.0318, 1, 298.0), "Ca1_23_100": (0.0357, 0.0095, 4, 1222.8),
-    "Ca1_35_100": (0.2584, 0.0148, 0, 1040.9), "Ca1_64_100": (0.0977, 0.0082, 0, 1481.2),
-}
+def _load_repo_hv():
+    path = os.path.join(DATA_ROOT, "authors_hv.csv")
+    out = {}
+    if os.path.exists(path):
+        with open(path, newline="") as fh:
+            for r in csv.DictReader(fh):
+                out[r["instance"]] = (float(r["hv_mean"]), float(r["hv_std"]), int(r["runs_without_feasible"]),
+                                      float(r["time_s"]))
+    return out
+
+
+REPO_HV = _load_repo_hv()
 
 
 def _to_py(o):
@@ -93,7 +97,7 @@ def one_run(job):
     seed = args.seed + 1000 * run
     rng = np.random.default_rng(seed)
     ecfg = EvalConfig(theta=args.theta, repo_compat_truck_time=not args.fix_truck_time)
-    prob = Ca1Problem(name, maxFE=args.maxFE, rng=rng, eval_cfg=ecfg, ls_method=method, ls_seed=seed + 7)
+    prob = DSDEProblem(name, maxFE=args.maxFE, rng=rng, eval_cfg=ecfg, ls_method=method, ls_seed=seed + 7)
     res = run_dsde(prob, DSDEConfig(N=args.N, maxFE=args.maxFE, de_params=args.de_params,
                                     verbose=args.verbose), rng)
     arch = res.archive
@@ -202,7 +206,7 @@ def write_excel(rows, path, names=None, methods=None):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("-i", "--instances", nargs="+", default=["all"],
-                    help=f"instance names or 'all' ({', '.join(problem_names())})")
+                    help=f"'all' (60 instances), a set ({', '.join(CATEGORIES)}) or instance names like Ca2_35_50")
     ap.add_argument("-r", "--runs", type=int, default=1, help="independent runs per instance (paper: 8)")
     ap.add_argument("-w", "--workers", type=int, default=os.cpu_count() or 1, help="parallel processes")
     ap.add_argument("--N", type=int, default=20, help="population size")
@@ -219,7 +223,17 @@ def main():
     ap.add_argument("-o", "--out", default="results")
     args = ap.parse_args()
 
-    names = problem_names() if args.instances == ["all"] else args.instances
+    names = []
+    for x in args.instances:
+        if x == "all":
+            names += problem_names()
+        elif x in CATEGORIES:
+            names += problem_names([x])
+        elif x in problem_names():
+            names.append(x)
+        else:
+            ap.error(f"unknown instance or set: {x}")
+    names = list(dict.fromkeys(names))
     methods = ["reloc", "sa", "vns"] if args.ls == "all" else [args.ls]
     os.makedirs(os.path.join(args.out, "matrices"), exist_ok=True)
     for n in names:
@@ -284,7 +298,9 @@ def main():
     write_excel(rows, os.path.join(args.out, "summary.xlsx"), names, methods)
     if args.plot:
         from dsde.plotting import plot_hv_comparison
-        plot_hv_comparison(rows, os.path.join(args.out, "hv_comparison.png"))
+        for cat in dict.fromkeys(category_of(n) for n in names):
+            plot_hv_comparison([r for r in rows if category_of(r["instance"]) == cat],
+                               os.path.join(args.out, f"hv_comparison_{cat}.png"), f"HV comparison on the {cat} instances")
     print("\ninstance    method     runs  HV mean (std)      repo HV mean (std)   best (f1, f2)      trucks drones  time[s]")
     for r in rows:
         print(f"{r['instance']:11s} {r['method']:9s} {r['runs']:4d}  {r['hv_mean']:.4f} ({r['hv_std']:.4f})    "

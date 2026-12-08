@@ -283,3 +283,5 @@ main ::-webkit-scrollbar-thumb { background: #d9d4fb; border-radius: 99px; borde
   .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   main { padding: 14px; }
 }
+.set-grid { grid-template-columns: 0.85fr 1.15fr; }
+.table-wrap tr.total td { border-top: 2px solid var(--line); background: #f7f6fd; }

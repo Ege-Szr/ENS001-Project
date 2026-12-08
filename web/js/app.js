@@ -1,12 +1,8 @@
 const METHODS = ["reloc", "sa", "vns"];
 const LABEL = { reloc: "DSDE", sa: "DSDE+SA", vns: "DSDE+VNS" };
 const COLOR = { reloc: "#6366f1", sa: "#0d9488", vns: "#65a30d", repo: "#ea580c" };
-const INSTANCES = [
-  ["Ca1_23_15", 2, 3, 15], ["Ca1_35_15", 3, 5, 15], ["Ca1_64_15", 6, 4, 15],
-  ["Ca1_23_30", 2, 3, 30], ["Ca1_35_30", 3, 5, 30], ["Ca1_64_30", 6, 4, 30],
-  ["Ca1_23_50", 2, 3, 50], ["Ca1_35_50", 3, 5, 50], ["Ca1_64_50", 6, 4, 50],
-  ["Ca1_23_100", 2, 3, 100], ["Ca1_35_100", 3, 5, 100], ["Ca1_64_100", 6, 4, 100],
-];
+const CATS = ["Ca", "Cb", "Cc", "Cd"].flatMap((g) => [1, 2, 3, 4, 5].map((k) => g + k));
+const INSTANCES = CATS.flatMap((c) => [15, 30, 50, 100].flatMap((n) => [[2, 3], [3, 5], [6, 4]].map(([d, s]) => [`${c}_${d}${s}_${n}`, d, s, n])));
 const HINT = {
   15: "About half a minute per method in the browser; good for a live demo.",
   30: "May take a few minutes per method in the browser.",
@@ -462,18 +458,55 @@ async function loadBench() {
   renderBench();
 }
 
+function bestOf(B, get, n) {
+  const hv = B.methods.map((m) => (get(n, m) && get(n, m).hv_mean !== null ? get(n, m).hv_mean : null));
+  const fin = hv.filter((x) => x !== null);
+  if (!fin.length) return null;
+  const best = Math.max(...fin);
+  const idx = hv.map((x, i) => (x !== null && Math.abs(x - best) < 1e-4 ? i : -1)).filter((i) => i >= 0);
+  return idx.length > 1 ? "tie" : B.methods[idx[0]];
+}
+
+function renderBenchSummary(B, get) {
+  const cats = CATS.filter((c) => B.instances.some((n) => n.startsWith(c + "_")));
+  const cols = [...B.methods, "tie", "none"];
+  const count = (list) => cols.map((k) => list.filter((n) => (bestOf(B, get, n) ?? "none") === k).length);
+  const hasRepo = (list) => list.some((n) => B.methods.some((m) => get(n, m) && get(n, m).repo_hv_mean !== null));
+  const beats = (list, m) => list.filter((n) => { const r = get(n, m); return r && r.hv_mean !== null && r.repo_hv_mean !== null && r.hv_mean >= r.repo_hv_mean - 1e-4; }).length;
+  let h = '<table><tr><th>Set</th><th class="num">Instances</th>' + B.methods.map((m) => `<th class="num">${m} best</th>`).join("") +
+    '<th class="num">Tie</th><th class="num">No feasible</th>' + B.methods.map((m) => `<th class="num">${m} ≥ authors</th>`).join("") + "</tr>";
+  const rows = [...cats.map((c) => [c, B.instances.filter((n) => n.startsWith(c + "_"))]), ["Total", B.instances]];
+  for (const [lab, list] of rows) {
+    const k = count(list);
+    const top = Math.max(...k.slice(0, B.methods.length));
+    h += `<tr class="${lab === "Total" ? "total" : ""}"><td><b>${lab}</b></td><td class="num">${list.length}</td>` +
+      k.map((v, i) => `<td class="num ${i < B.methods.length && v === top && v > 0 ? "best" : ""}">${v}</td>`).join("") +
+      B.methods.map((m) => `<td class="num">${hasRepo(list) ? beats(list, m) : "–"}</td>`).join("") + "</tr>";
+  }
+  $("#bench-summary").innerHTML = h + "</table>";
+}
+
 function renderBench() {
   const B = state.bench;
   if (!B) {
     $("#bench-note").textContent = "No precomputed results found (web/data/results.json). To create them: python run_dsde.py, then python web/build_results.py results";
-    Viz.empty($("#bench-chart"), "Veri yok");
+    Viz.empty($("#bench-chart"), "No data");
+    $("#bench-summary").innerHTML = "";
     $("#bench-table").innerHTML = "";
     return;
   }
   const methods = B.methods;
   $("#bench-note").innerHTML = `${B.note} Run on the desktop (Python); times are desktop times.`;
-  const names = B.instances;
+  const cat = $("#bench-cat").value;
   const get = (n, m) => B.rows.find((r) => r.instance === n && r.method === m);
+  renderBenchSummary(B, get);
+  const names = B.instances.filter((n) => n.startsWith(cat + "_"));
+  if (!names.length) {
+    Viz.empty($("#bench-chart"), `No results for set ${cat} yet`);
+    $("#bench-table").innerHTML = "";
+    state.benchCSV = null;
+    return;
+  }
   const series = methods.map((m) => ({ name: m, color: COLOR[{ "DSDE": "reloc", "DSDE+SA": "sa", "DSDE+VNS": "vns" }[m]] || "#64748b",
     values: names.map((n) => (get(n, m) ? get(n, m).hv_mean : null)), err: names.map((n) => (get(n, m) ? get(n, m).hv_std : 0)) }));
   series.push({ name: "Authors (repo)", color: COLOR.repo, values: names.map((n) => (get(n, methods[0]) ? get(n, methods[0]).repo_hv_mean : null)),
@@ -489,7 +522,7 @@ function renderBench() {
     const fin = hv.filter((x) => x !== null);
     const best = fin.length ? Math.max(...fin) : null;
     const nb = best === null ? 0 : hv.filter((x) => x !== null && Math.abs(x - best) < 1e-4).length;
-    const bestName = best === null ? "no feasible solution" : nb > 1 ? "tie" : methods[hv.indexOf(best)];
+    const bestName = bestOf(B, get, n) ?? "no feasible solution";
     const runs = rows[0] ? rows[0].runs : "";
     h += `<tr><td>${n}</td>` + hv.map((x) => `<td class="num ${best !== null && nb === 1 && x === best ? "best" : ""}">${x === null ? "–" : fmt(x)}${runs > 1 && x !== null ? ` <span class="muted">± ${fmt(rows[hv.indexOf(x)].hv_std, 4)}</span>` : ""}</td>`).join("") +
       `<td class="num">${rows[0] ? fmt(rows[0].repo_hv_mean) : "–"}</td>` +
@@ -515,10 +548,21 @@ function switchTab(name) {
 
 function init() {
   const sel = $("#inst-select");
-  sel.innerHTML = INSTANCES.map(([n, d, s, c]) => `<option value="${n}">${n} — ${d} depots, ${s} satellites, ${c} customers</option>`).join("");
+  const setSel = $("#set-select");
+  setSel.innerHTML = ["Ca", "Cb", "Cc", "Cd"].map((g) => `<optgroup label="Group ${g}">` +
+    CATS.filter((c) => c.startsWith(g)).map((c) => `<option value="${c}">${c}</option>`).join("") + "</optgroup>").join("");
+  const fillInst = () => {
+    sel.innerHTML = INSTANCES.filter((x) => x[0].startsWith(setSel.value + "_"))
+      .map(([n, d, s, c]) => `<option value="${n}">${c} cust · ${d}D ${s}S</option>`).join("");
+  };
+  fillInst();
+  $("#bench-cat").innerHTML = ["Ca", "Cb", "Cc", "Cd"].map((g) => `<optgroup label="Group ${g}">` +
+    CATS.filter((c) => c.startsWith(g)).map((c) => `<option value="${c}">Set ${c}</option>`).join("") + "</optgroup>").join("");
+  $("#bench-cat").addEventListener("change", renderBench);
   const hint = () => { $("#inst-hint").textContent = HINT[INSTANCES.find((x) => x[0] === sel.value)[3]]; };
   hint();
   sel.addEventListener("change", () => { hint(); loadInstance(sel.value).catch((e) => setStatus(e.message, "err")); });
+  setSel.addEventListener("change", () => { fillInst(); hint(); loadInstance(sel.value).catch((e) => setStatus(e.message, "err")); });
   $$(".tabs button").forEach((b) => b.addEventListener("click", () => switchTab(b.dataset.tab)));
   $("#btn-run-all").addEventListener("click", () => runMethods(METHODS));
   $$("[data-run]").forEach((b) => b.addEventListener("click", () => runMethods([b.dataset.run])));

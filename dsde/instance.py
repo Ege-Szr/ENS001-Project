@@ -5,31 +5,27 @@ import os
 from dataclasses import dataclass, field
 import numpy as np
 
-DATA_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "Ca1")
-
-
-CA1_CASES = [
-    "Ca1-2,3,15", "Ca1-2,3,30", "Ca1-2,3,50", "Ca1-2,3,100",
-    "Ca1-3,5,15", "Ca1-3,5,30", "Ca1-3,5,50", "Ca1-3,5,100",
-    "Ca1-6,4,15", "Ca1-6,4,30", "Ca1-6,4,50", "Ca1-6,4,100",
-]
+DATA_ROOT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data")
+CATEGORIES = [f"{g}{k}" for g in ("Ca", "Cb", "Cc", "Cd") for k in range(1, 6)]
+_LAYOUTS = [("2,3", "23"), ("3,5", "35"), ("6,4", "64")]
+_SIZES = ["15", "30", "50", "100"]
 
 
 _REF_BY_NCUS = {15: (30.0, 4.0), 30: (50.0, 6.0), 50: (70.0, 8.0), 100: (90.0, 10.0)}
 
 
-def problem_names():
-    out = []
-    for c in CA1_CASES:
-        dep_sat, n = c.split("-")[1].rsplit(",", 1)
-        d, s = dep_sat.split(",")
-        out.append(f"Ca1_{d}{s}_{n}")
-    return out
+def problem_names(categories=None):
+    cats = categories or CATEGORIES
+    return [f"{c}_{ds}_{n}" for c in cats for _, ds in _LAYOUTS for n in _SIZES]
+
+
+def category_of(name: str) -> str:
+    return name.split("_")[0]
 
 
 def case_of(name: str) -> str:
-    _, ds, n = name.split("_")[:3]
-    return f"Ca1-{ds[0]},{ds[1]},{n}"
+    cat, ds, n = name.split("_")[:3]
+    return f"{cat}-{ds[0]},{ds[1]},{n}"
 
 
 @dataclass
@@ -69,9 +65,9 @@ def _f(x: str) -> float:
     return float(x) if x.strip() != "" else float("nan")
 
 
-def load_instance(name: str = "Ca1_23_15", data_dir: str = DATA_DIR) -> Instance:
+def load_instance(name: str = "Ca1_23_15", data_dir: str | None = None) -> Instance:
     case = case_of(name)
-    path = os.path.join(data_dir, case + ".csv")
+    path = os.path.join(data_dir or os.path.join(DATA_ROOT, category_of(name)), case + ".csv")
     with open(path, newline="") as fh:
         rows = list(csv.reader(fh))[1:]  
 

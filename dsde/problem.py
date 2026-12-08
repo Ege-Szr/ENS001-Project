@@ -46,7 +46,7 @@ class Population:
         return np.all(self.tcons <= 0, axis=1)
 
 
-class Ca1Problem:
+class DSDEProblem:
     M = 2
     D = 10
 

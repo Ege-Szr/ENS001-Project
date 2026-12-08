@@ -6,7 +6,7 @@ from .algorithm import DSDEConfig, run_dsde
 from .evaluation import EvalConfig
 from .instance import load_instance
 from .matrices import matrices, node_table
-from .problem import Ca1Problem
+from .problem import DSDEProblem
 
 
 def _clean(o):
@@ -60,7 +60,7 @@ def _details(prob, r):
 
 def run_json(name, method="reloc", N=20, maxFE=2000, seed=1000, de_params="repo", theta=0.0, progress=None):
     rng = np.random.default_rng(int(seed))
-    prob = Ca1Problem(name, maxFE=int(maxFE), rng=rng, eval_cfg=EvalConfig(theta=float(theta)),
+    prob = DSDEProblem(name, maxFE=int(maxFE), rng=rng, eval_cfg=EvalConfig(theta=float(theta)),
                       ls_method=method, ls_seed=int(seed) + 7)
     res = run_dsde(prob, DSDEConfig(N=int(N), maxFE=int(maxFE), de_params=de_params), rng,
                    on_gen=(lambda g, fe, mx, hv: progress(fe, mx, hv)) if progress else None)

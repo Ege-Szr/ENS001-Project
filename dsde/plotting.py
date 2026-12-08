@@ -79,7 +79,7 @@ def plot_convergence(history, path, title=""):
     plt.close(fig)
 
 
-def plot_hv_comparison(rows, path):
+def plot_hv_comparison(rows, path, title="HV comparison"):
     names = list(dict.fromkeys(r["instance"] for r in rows))
     labels = list(dict.fromkeys(r.get("method", "DSDE") for r in rows))
     colors = ["#1f3b73", "#3a8fb7", "#7bb662", "#b5546b"]
@@ -108,7 +108,7 @@ def plot_hv_comparison(rows, path):
     ax.set_xticks(x)
     ax.set_xticklabels(names, rotation=45, ha="right")
     ax.set_ylabel("HV (mean ± std)")
-    ax.set_title("HV comparison on the Ca1 instances")
+    ax.set_title(title)
     ax.legend(fontsize=8)
     ax.grid(axis="y", alpha=0.25)
     fig.tight_layout()

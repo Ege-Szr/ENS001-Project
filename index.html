@@ -40,7 +40,16 @@
   <aside>
     <div class="side-card">
       <h3><span class="ico"><svg viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg></span>Instance</h3>
-      <select id="inst-select"></select>
+      <div class="filter-grid set-grid">
+        <div>
+          <label class="lbl" for="set-select">Set</label>
+          <select id="set-select"></select>
+        </div>
+        <div>
+          <label class="lbl" for="inst-select">Instance</label>
+          <select id="inst-select"></select>
+        </div>
+      </div>
       <p id="inst-hint" class="hint"></p>
     </div>
 
@@ -198,13 +207,19 @@
     <section id="tab-bench">
       <div class="panel">
         <div class="row matrix-head">
-          <h4>Precomputed results on the 12 Ca1 instances</h4>
+          <h4>Precomputed results on all 240 instances (Ca, Cb, Cc, Cd)</h4>
+          <select id="bench-cat"></select>
           <button id="btn-bench-csv">⬇ CSV</button>
         </div>
         <p id="bench-note" class="muted"></p>
         <canvas id="bench-chart" class="chart" height="320"></canvas>
       </div>
       <div class="panel">
+        <h4>Which method wins? <span class="muted">(number of instances with the highest HV, and how often each method reaches the authors' HV)</span></h4>
+        <div id="bench-summary" class="table-wrap"></div>
+      </div>
+      <div class="panel">
+        <h4>Instance by instance</h4>
         <div id="bench-table" class="table-wrap"></div>
       </div>
     </section>
@@ -217,7 +232,7 @@
           <tr><td>Understand the problem, model and constraints of the paper</td><td><i>Problem &amp; Data</i>: objective functions, constraints, Table 2 parameters, distance/time matrices</td></tr>
           <tr><td>Implement the paper's algorithm</td><td><i>DSDE (paper)</i>: HDE, dynamic constraint relaxation, DSDN-CDP niche selection, archive; a Python port of the authors' code</td></tr>
           <tr><td>Propose and implement an alternative method</td><td><i>DSDE+SA</i> and <i>DSDE+VNS</i>: the decoder's local search step is done by simulated annealing and variable neighbourhood search</td></tr>
-          <tr><td>Compare the methods</td><td><i>Comparison</i> (live run) and <i>Experiment results</i> (12 instances, precomputed)</td></tr>
+          <tr><td>Compare the methods</td><td><i>Comparison</i> (live run) and <i>Experiment results</i> (240 instances in 20 sets, precomputed)</td></tr>
         </table>
         <h3>Three versions</h3>
         <table class="tbl">
