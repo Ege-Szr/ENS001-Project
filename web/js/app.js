@@ -467,19 +467,24 @@ function bestOf(B, get, n) {
   return idx.length > 1 ? "tie" : B.methods[idx[0]];
 }
 
-function renderBenchSummary(B, get) {
-  const cats = CATS.filter((c) => B.instances.some((n) => n.startsWith(c + "_")));
+function renderBenchSummary(B, get, group) {
+  const cats = CATS.filter((c) => c.startsWith(group) && B.instances.some((n) => n.startsWith(c + "_")));
+  if (!cats.length) {
+    $("#bench-summary").innerHTML = `<p class="empty">No results for group ${group} yet.</p>`;
+    return;
+  }
+  const all = B.instances.filter((n) => n.startsWith(group));
   const cols = [...B.methods, "tie", "none"];
   const count = (list) => cols.map((k) => list.filter((n) => (bestOf(B, get, n) ?? "none") === k).length);
   const hasRepo = (list) => list.some((n) => B.methods.some((m) => get(n, m) && get(n, m).repo_hv_mean !== null));
   const beats = (list, m) => list.filter((n) => { const r = get(n, m); return r && r.hv_mean !== null && r.repo_hv_mean !== null && r.hv_mean >= r.repo_hv_mean - 1e-4; }).length;
   let h = '<table><tr><th>Set</th><th class="num">Instances</th>' + B.methods.map((m) => `<th class="num">${m} best</th>`).join("") +
     '<th class="num">Tie</th><th class="num">No feasible</th>' + B.methods.map((m) => `<th class="num">${m} ≥ authors</th>`).join("") + "</tr>";
-  const rows = [...cats.map((c) => [c, B.instances.filter((n) => n.startsWith(c + "_"))]), ["Total", B.instances]];
+  const rows = [...cats.map((c) => [c, B.instances.filter((n) => n.startsWith(c + "_"))]), [`${group} total`, all]];
   for (const [lab, list] of rows) {
     const k = count(list);
     const top = Math.max(...k.slice(0, B.methods.length));
-    h += `<tr class="${lab === "Total" ? "total" : ""}"><td><b>${lab}</b></td><td class="num">${list.length}</td>` +
+    h += `<tr class="${lab.endsWith("total") ? "total" : ""}"><td><b>${lab}</b></td><td class="num">${list.length}</td>` +
       k.map((v, i) => `<td class="num ${i < B.methods.length && v === top && v > 0 ? "best" : ""}">${v}</td>`).join("") +
       B.methods.map((m) => `<td class="num">${hasRepo(list) ? beats(list, m) : "–"}</td>`).join("") + "</tr>";
   }
@@ -496,10 +501,12 @@ function renderBench() {
     return;
   }
   const methods = B.methods;
-  $("#bench-note").innerHTML = `${B.note} Run on the desktop (Python); times are desktop times.`;
   const cat = $("#bench-cat").value;
   const get = (n, m) => B.rows.find((r) => r.instance === n && r.method === m);
-  renderBenchSummary(B, get);
+  const group = cat.slice(0, 2);
+  renderBenchSummary(B, get, group);
+  const inGroup = B.instances.filter((n) => n.startsWith(group)).length;
+  $("#bench-note").innerHTML = `Group <b>${group}</b>: ${inGroup} instances × ${B.note.replace(/^\d+ instances × /, "")} Run on the desktop (Python); times are desktop times.`;
   const names = B.instances.filter((n) => n.startsWith(cat + "_"));
   if (!names.length) {
     Viz.empty($("#bench-chart"), `No results for set ${cat} yet`);
@@ -563,7 +570,12 @@ function init() {
   const hint = () => { $("#inst-hint").textContent = HINT[INSTANCES.find((x) => x[0] === sel.value)[3]]; };
   hint();
   sel.addEventListener("change", () => { hint(); loadInstance(sel.value).catch((e) => setStatus(e.message, "err")); });
-  setSel.addEventListener("change", () => { fillInst(); hint(); loadInstance(sel.value).catch((e) => setStatus(e.message, "err")); });
+  setSel.addEventListener("change", () => {
+    fillInst(); hint();
+    $("#bench-cat").value = setSel.value;
+    renderBench();
+    loadInstance(sel.value).catch((e) => setStatus(e.message, "err"));
+  });
   $$(".tabs button").forEach((b) => b.addEventListener("click", () => switchTab(b.dataset.tab)));
   $("#btn-run-all").addEventListener("click", () => runMethods(METHODS));
   $$("[data-run]").forEach((b) => b.addEventListener("click", () => runMethods([b.dataset.run])));
