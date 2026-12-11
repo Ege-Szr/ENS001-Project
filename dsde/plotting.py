@@ -114,3 +114,41 @@ def plot_hv_comparison(rows, path, title="HV comparison"):
     fig.tight_layout()
     fig.savefig(path, dpi=150)
     plt.close(fig)
+
+
+def plot_cost_comparison(rows, path, title="Total cost comparison"):
+    names = list(dict.fromkeys(r["instance"] for r in rows))
+    labels = list(dict.fromkeys(r.get("method", "DSDE") for r in rows))
+    colors = ["#1f3b73", "#3a8fb7", "#7bb662", "#b5546b"]
+
+    def get(n, l, key):
+        for r in rows:
+            if r["instance"] == n and r.get("method", "DSDE") == l:
+                try:
+                    return float(r[key])
+                except (TypeError, ValueError):
+                    return np.nan
+        return np.nan
+
+    x = np.arange(len(names))
+    w = 0.8 / len(labels)
+    fig, ax = plt.subplots(figsize=(max(6, (0.5 + 0.35 * len(labels)) * len(names) + 2), 4.6))
+    vals = [[get(n, l, "cost_mean") for n in names] for l in labels]
+    top = np.nanmax([v for m in vals for v in m] + [0.01])
+    for k, l in enumerate(labels):
+        m = np.array(vals[k])
+        sd = np.nan_to_num(np.array([get(n, l, "cost_std") for n in names]))
+        pos = x - 0.4 + w * (k + 0.5)
+        ax.bar(pos, np.nan_to_num(m), w, yerr=sd, capsize=2, color=colors[k % 4], label=l)
+        for i in np.where(~np.isfinite(m))[0]:
+            ax.text(pos[i], top * 0.02, "no feasible\nsolution", rotation=90,
+                    ha="center", va="bottom", fontsize=6, color=colors[k % 4])
+    ax.set_xticks(x)
+    ax.set_xticklabels(names, rotation=45, ha="right")
+    ax.set_ylabel("Total cost f1 + f2 ($, mean ± std, lower is better)")
+    ax.set_title(title)
+    ax.legend(fontsize=8)
+    ax.grid(axis="y", alpha=0.25)
+    fig.tight_layout()
+    fig.savefig(path, dpi=150)
+    plt.close(fig)

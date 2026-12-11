@@ -130,12 +130,14 @@
               to the last customer. Every customer has a <b>time window</b>; a drone that arrives early hovers and uses
               energy while waiting. The drone's power depends on its load:</p>
             <p class="formula">P = (W + y)<sup>3/2</sup> · √( g³ / (2 ρ ζ n) )</p>
-            <p>Two costs are minimised together:</p>
-            <p class="formula">f<sub>1</sub> = 12.5 · (truck routes) + 3.36 · (drone trips)</p>
-            <p class="formula">f<sub>2</sub> = 0.01286 · (truck km) + 0.0001 · (drone Wh)</p>
-            <p class="muted">The two objectives conflict, so there is no single best solution; the algorithm looks for
-              the best trade-offs between f<sub>1</sub> and f<sub>2</sub> (<b>Pareto solutions</b>). Quality is measured by
-              the <b>hypervolume (HV)</b>: higher is better.</p>
+            <p>Both objectives are costs in $ and both are minimised:</p>
+            <p class="formula">f<sub>1</sub> (fixed cost) = 12.5 · (truck routes) + 3.36 · (drone trips)</p>
+            <p class="formula">f<sub>2</sub> (operating cost) = 0.01286 · (truck km) + 0.0001 · (drone Wh)</p>
+            <p class="formula">Total cost = f<sub>1</sub> + f<sub>2</sub></p>
+            <p class="muted">The algorithm searches for the best trade-offs between f<sub>1</sub> and f<sub>2</sub>
+              (<b>Pareto solutions</b>). We compare the methods by <b>total cost</b>: for every run we take the Pareto
+              solution with the lowest f<sub>1</sub> + f<sub>2</sub>, and the method with the lower cost wins.
+              The hypervolume (HV) is still shown as extra information.</p>
           </details>
           <details>
             <summary><b>Constraints</b></summary>
@@ -215,8 +217,9 @@
         <canvas id="bench-chart" class="chart" height="320"></canvas>
       </div>
       <div class="panel">
-        <h4>Which method wins? <span class="muted">(number of instances with the highest HV, and how often each method reaches the authors' HV)</span></h4>
+        <h4>Which method wins? <span class="muted">(number of instances where each method has the lowest mean total cost)</span></h4>
         <div id="bench-summary" class="table-wrap"></div>
+        <p class="muted">* Average total cost over the instances where all three methods found a feasible solution.</p>
       </div>
       <div class="panel">
         <h4>Instance by instance</h4>

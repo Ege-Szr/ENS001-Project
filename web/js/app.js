@@ -117,7 +117,7 @@ async function runMethods(list) {
   await Promise.all(jobs);
   const done = list.filter((m) => state.results[m]);
   if (done.length === list.length) {
-    setStatus(`Done (${((performance.now() - t0) / 1000).toFixed(0)} s). ${done.map((m) => LABEL[m] + " HV " + fmt(state.results[m].hv)).join(" · ")}`, "ok");
+    setStatus(`Done (${((performance.now() - t0) / 1000).toFixed(0)} s). ${done.map((m) => LABEL[m] + " cost $" + fmt(minCost(state.results[m]), 3)).join(" · ")}`, "ok");
   }
 }
 
@@ -139,6 +139,10 @@ function stopAll() {
   }
   setStatus("Stopped. Reloading the Python environment…", "");
   Promise.all(METHODS.map((m) => state.ready[m])).then(() => setStatus("Ready.", "ok"));
+}
+
+function minCost(r) {
+  return r && r.solutions.length ? Math.min(...r.solutions.map((s) => s.f1 + s.f2)) : null;
 }
 
 function bestIndex(r) {
@@ -356,17 +360,18 @@ function renderMethod(m) {
   const sel = state.selected[m];
   const sol = sel !== null ? r.solutions[sel] : null;
   $(".m-cards", sec).innerHTML =
-    card("HV", fmt(r.hv), "higher = better") +
-    card("f1 vehicles", sol ? fmt(sol.f1, 2) : "–", "$") +
-    card("f2 distance/energy", sol ? fmt(sol.f2, 3) : "–", "$") +
+    card("Total cost", sol ? "$" + fmt(sol.f1 + sol.f2, 3) : "–", "f1 + f2, lower = better") +
+    card("f1 fixed cost", sol ? "$" + fmt(sol.f1, 2) : "–", "trucks + drones") +
+    card("f2 operating cost", sol ? "$" + fmt(sol.f2, 3) : "–", "km + Wh") +
+    card("HV", fmt(r.hv), "extra, higher = better") +
     card("Trucks / drones", sol ? `${sol.trucks.length} / ${sol.drones.length}` : "–", "routes / trips") +
     card("Pareto", r.solutions.length, "solutions") +
     card("Time", fmt(r.runtime, 1) + " s", "in browser") +
     card("Local search gain", fmt(r.ls_gain, 2) + " %", "average");
   if (!r.solutions.length) {
-    $(".m-pareto", sec).innerHTML = '<p class="empty">No solution fully meets the time windows (HV could not be computed). The authors also found no feasible solution on this instance in some runs.</p>';
+    $(".m-pareto", sec).innerHTML = '<p class="empty">No solution fully meets the time windows, so no cost can be given. The authors also found no feasible solution on this instance in some runs.</p>';
   } else {
-    let h = '<table><tr><th>#</th><th class="num">f1</th><th class="num">f2</th><th class="num">Trucks</th><th class="num">Drones</th><th class="num">f1 + f2</th></tr>';
+    let h = '<table><tr><th>#</th><th class="num">f1 fixed ($)</th><th class="num">f2 operating ($)</th><th class="num">Trucks</th><th class="num">Drones</th><th class="num">Total cost ($)</th></tr>';
     r.solutions.forEach((s, i) => {
       h += `<tr class="click ${i === sel ? "sel" : ""}" data-i="${i}"><td>${i + 1}</td><td class="num">${fmt(s.f1, 2)}</td><td class="num">${fmt(s.f2, 3)}</td><td class="num">${s.trucks.length}</td><td class="num">${s.drones.length}</td><td class="num">${fmt(s.f1 + s.f2, 3)}</td></tr>`;
     });
@@ -391,7 +396,7 @@ function renderMethod(m) {
   Viz.scatter($(".m-front", sec), [
     { name: "final population", pts: feas, color: "#94a3b8", hollow: true, size: 4 },
     { name: "Pareto solutions (archive)", pts: r.solutions.map((s) => [s.f1, s.f2]), color: COLOR[m], step: true },
-  ], { xlabel: "f1 (vehicle cost)", ylabel: "f2 (distance/energy)", legend: true, highlight: sol ? [sol.f1, sol.f2] : null });
+  ], { xlabel: "f1 fixed cost ($)", ylabel: "f2 operating cost ($)", legend: true, highlight: sol ? [sol.f1, sol.f2] : null });
   Viz.lineChart($(".m-hv", sec), [{ name: LABEL[m], color: COLOR[m], xs: r.history.gen, ys: r.history.hv }],
     { xlabel: "generation", ylabel: "HV" });
   const range = $(".m-range", sec);
@@ -410,34 +415,36 @@ function renderCompare() {
     METHODS.forEach((m) => Viz.drawMap($("#cmp-map-" + m), state.inst, null, { small: true }));
     return;
   }
-  const okHv = have.map((m) => state.results[m].hv).filter((h) => h !== null && isFinite(h));
-  const topHv = okHv.length ? Math.max(...okHv) : null;
-  const nTop = topHv === null ? 0 : okHv.filter((h) => Math.abs(h - topHv) < 1e-4).length;
+  const okCost = have.map((m) => minCost(state.results[m])).filter((c) => c !== null);
+  const topCost = okCost.length ? Math.min(...okCost) : null;
+  const nTop = topCost === null ? 0 : okCost.filter((c) => Math.abs(c - topCost) < 1e-4).length;
   cards.innerHTML = METHODS.map((m) => {
     const r = state.results[m];
-    const win = r && topHv !== null && nTop < okHv.length && r.hv !== null && Math.abs(r.hv - topHv) < 1e-4;
+    const c = minCost(r);
+    const win = r && topCost !== null && nTop < okCost.length && c !== null && Math.abs(c - topCost) < 1e-4;
     if (!r) return `<div class="card method-card ${m}"><h5 class="c-${m}">${LABEL[m]}</h5><p class="muted">${state.running[m] ? "running…" : "not run"}</p></div>`;
     const b = state.selected[m] !== null ? r.solutions[state.selected[m]] : null;
-    return `<div class="card method-card ${m} ${win ? "winner" : ""}"><h5 class="c-${m}">${LABEL[m]}${win ? '<span class="badge">🏆 best HV</span>' : ""}</h5><div class="big-hv">${fmt(r.hv)}<span>HV</span></div><table>
+    return `<div class="card method-card ${m} ${win ? "winner" : ""}"><h5 class="c-${m}">${LABEL[m]}${win ? '<span class="badge">🏆 lowest cost</span>' : ""}</h5><div class="big-hv">${c === null ? "–" : "$" + fmt(c, 3)}<span>total cost</span></div><table>
+      <tr><td>Selected f1 / f2 ($)</td><td>${b ? fmt(b.f1, 2) + " / " + fmt(b.f2, 3) : "–"}</td></tr>
       <tr><td>Pareto solutions</td><td>${r.solutions.length}</td></tr>
-      <tr><td>Most balanced f1 / f2</td><td>${b ? fmt(b.f1, 2) + " / " + fmt(b.f2, 3) : "–"}</td></tr>
+      <tr><td>HV</td><td>${fmt(r.hv)}</td></tr>
       <tr><td>Trucks / drones</td><td>${b ? b.trucks.length + " / " + b.drones.length : "–"}</td></tr>
       <tr><td>Local search gain</td><td>${fmt(r.ls_gain, 2)} %</td></tr>
       <tr><td>Time</td><td>${fmt(r.runtime, 1)} s</td></tr></table></div>`;
   }).join("");
-  const hvs = have.map((m) => [m, state.results[m].hv]).filter(([, h]) => h !== null && isFinite(h));
+  const costs = have.map((m) => [m, minCost(state.results[m])]).filter(([, c]) => c !== null);
   let v = "";
-  if (hvs.length) {
-    const best = Math.max(...hvs.map((x) => x[1]));
-    const winners = hvs.filter((x) => Math.abs(x[1] - best) < 1e-4).map((x) => LABEL[x[0]]);
-    v = winners.length === hvs.length && hvs.length > 1
-      ? `In this run the methods reached the same HV (${fmt(best)}). Differences show up on larger instances and in the multi-run experiment.`
-      : `Highest HV in this run: <b>${winners.join(", ")}</b> (${fmt(best)}).`;
-    v += " A single run depends on randomness; a firm conclusion as in the paper needs the mean of 8 runs (Experiment results tab).";
+  if (costs.length) {
+    const best = Math.min(...costs.map((x) => x[1]));
+    const winners = costs.filter((x) => Math.abs(x[1] - best) < 1e-4).map((x) => LABEL[x[0]]);
+    v = winners.length === costs.length && costs.length > 1
+      ? `In this run the methods reached the same total cost ($${fmt(best, 3)}). Differences show up on larger instances and in the Experiment results tab.`
+      : `Lowest total cost in this run: <b>${winners.join(", ")}</b> ($${fmt(best, 3)}).`;
+    v += " A single run depends on randomness; the Experiment results tab uses the mean over several runs.";
   } else v = "No method found a solution that fully meets the time windows in this run.";
   $("#cmp-verdict").innerHTML = v;
   Viz.scatter($("#cmp-front"), have.map((m) => ({ name: LABEL[m], color: COLOR[m], step: true, pts: state.results[m].solutions.map((s) => [s.f1, s.f2]) })),
-    { xlabel: "f1 (vehicle cost)", ylabel: "f2 (distance/energy)", legend: true });
+    { xlabel: "f1 fixed cost ($)", ylabel: "f2 operating cost ($)", legend: true });
   Viz.lineChart($("#cmp-hv"), have.map((m) => ({ name: LABEL[m], color: COLOR[m], xs: state.results[m].history.gen, ys: state.results[m].history.hv })),
     { xlabel: "generation", ylabel: "HV" });
   METHODS.forEach((m) => {
@@ -458,12 +465,16 @@ async function loadBench() {
   renderBench();
 }
 
+function costOf(r) {
+  return r && r.cost_mean !== null && r.cost_mean !== undefined ? r.cost_mean : null;
+}
+
 function bestOf(B, get, n) {
-  const hv = B.methods.map((m) => (get(n, m) && get(n, m).hv_mean !== null ? get(n, m).hv_mean : null));
-  const fin = hv.filter((x) => x !== null);
+  const cost = B.methods.map((m) => costOf(get(n, m)));
+  const fin = cost.filter((x) => x !== null);
   if (!fin.length) return null;
-  const best = Math.max(...fin);
-  const idx = hv.map((x, i) => (x !== null && Math.abs(x - best) < 1e-4 ? i : -1)).filter((i) => i >= 0);
+  const best = Math.min(...fin);
+  const idx = cost.map((x, i) => (x !== null && Math.abs(x - best) < 1e-4 ? i : -1)).filter((i) => i >= 0);
   return idx.length > 1 ? "tie" : B.methods[idx[0]];
 }
 
@@ -476,17 +487,16 @@ function renderBenchSummary(B, get, group) {
   const all = B.instances.filter((n) => n.startsWith(group));
   const cols = [...B.methods, "tie", "none"];
   const count = (list) => cols.map((k) => list.filter((n) => (bestOf(B, get, n) ?? "none") === k).length);
-  const hasRepo = (list) => list.some((n) => B.methods.some((m) => get(n, m) && get(n, m).repo_hv_mean !== null));
-  const beats = (list, m) => list.filter((n) => { const r = get(n, m); return r && r.hv_mean !== null && r.repo_hv_mean !== null && r.hv_mean >= r.repo_hv_mean - 1e-4; }).length;
-  let h = '<table><tr><th>Set</th><th class="num">Instances</th>' + B.methods.map((m) => `<th class="num">${m} best</th>`).join("") +
-    '<th class="num">Tie</th><th class="num">No feasible</th>' + B.methods.map((m) => `<th class="num">${m} ≥ authors</th>`).join("") + "</tr>";
+  const avg = (list, m) => { const v = list.filter((n) => B.methods.every((k) => costOf(get(n, k)) !== null)).map((n) => costOf(get(n, m))); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
+  let h = '<table><tr><th>Set</th><th class="num">Instances</th>' + B.methods.map((m) => `<th class="num">${m} cheapest</th>`).join("") +
+    '<th class="num">Tie</th><th class="num">No feasible</th>' + B.methods.map((m) => `<th class="num">${m} avg cost ($)*</th>`).join("") + "</tr>";
   const rows = [...cats.map((c) => [c, B.instances.filter((n) => n.startsWith(c + "_"))]), [`${group} total`, all]];
   for (const [lab, list] of rows) {
     const k = count(list);
     const top = Math.max(...k.slice(0, B.methods.length));
     h += `<tr class="${lab.endsWith("total") ? "total" : ""}"><td><b>${lab}</b></td><td class="num">${list.length}</td>` +
       k.map((v, i) => `<td class="num ${i < B.methods.length && v === top && v > 0 ? "best" : ""}">${v}</td>`).join("") +
-      B.methods.map((m) => `<td class="num">${hasRepo(list) ? beats(list, m) : "–"}</td>`).join("") + "</tr>";
+      B.methods.map((m) => `<td class="num">${avg(list, m) === null ? "–" : fmt(avg(list, m), 2)}</td>`).join("") + "</tr>";
   }
   $("#bench-summary").innerHTML = h + "</table>";
 }
@@ -515,32 +525,32 @@ function renderBench() {
     return;
   }
   const series = methods.map((m) => ({ name: m, color: COLOR[{ "DSDE": "reloc", "DSDE+SA": "sa", "DSDE+VNS": "vns" }[m]] || "#64748b",
-    values: names.map((n) => (get(n, m) ? get(n, m).hv_mean : null)), err: names.map((n) => (get(n, m) ? get(n, m).hv_std : 0)) }));
-  const repoVals = names.map((n) => (get(n, methods[0]) ? get(n, methods[0]).repo_hv_mean : null));
-  if (repoVals.some((v) => v !== null)) series.push({ name: "Authors (repo)", color: COLOR.repo, values: repoVals,
-    err: names.map((n) => (get(n, methods[0]) ? get(n, methods[0]).repo_hv_std : 0)) });
-  Viz.barChart($("#bench-chart"), names, series, { ylabel: "HV (mean ± std)" });
-  let h = "<table><tr><th>Instance</th>" + methods.map((m) => `<th class="num">${m} HV</th>`).join("") + '<th class="num">Authors HV</th>' +
+    values: names.map((n) => costOf(get(n, m))), err: names.map((n) => (get(n, m) && get(n, m).cost_std !== null ? get(n, m).cost_std : 0)) }));
+  Viz.barChart($("#bench-chart"), names, series, { ylabel: "Total cost f1 + f2 ($, mean ± std, lower = better)" });
+  let h = "<table><tr><th>Instance</th>" + methods.map((m) => `<th class="num">${m} cost ($)</th>`).join("") +
+    methods.map((m) => `<th class="num">${m} HV</th>`).join("") + '<th class="num">Authors HV</th>' +
     methods.map((m) => `<th class="num">${m} time (s)</th>`).join("") +
-    methods.slice(1).map((m) => `<th class="num">${m} vs DSDE</th>`).join("") + "<th>Best</th></tr>";
+    methods.slice(1).map((m) => `<th class="num">${m} cost vs DSDE</th>`).join("") + "<th>Cheapest</th></tr>";
   const csvRows = [];
   for (const n of names) {
     const rows = methods.map((m) => get(n, m));
+    const cost = rows.map(costOf);
     const hv = rows.map((r) => (r && r.hv_mean !== null ? r.hv_mean : null));
-    const fin = hv.filter((x) => x !== null);
-    const best = fin.length ? Math.max(...fin) : null;
-    const nb = best === null ? 0 : hv.filter((x) => x !== null && Math.abs(x - best) < 1e-4).length;
+    const fin = cost.filter((x) => x !== null);
+    const best = fin.length ? Math.min(...fin) : null;
+    const nb = best === null ? 0 : cost.filter((x) => x !== null && Math.abs(x - best) < 1e-4).length;
     const bestName = bestOf(B, get, n) ?? "no feasible solution";
     const runs = rows[0] ? rows[0].runs : "";
-    h += `<tr><td>${n}</td>` + hv.map((x) => `<td class="num ${best !== null && nb === 1 && x === best ? "best" : ""}">${x === null ? "–" : fmt(x)}${runs > 1 && x !== null ? ` <span class="muted">± ${fmt(rows[hv.indexOf(x)].hv_std, 4)}</span>` : ""}</td>`).join("") +
+    h += `<tr><td>${n}</td>` + cost.map((x, i) => `<td class="num ${best !== null && nb === 1 && x === best ? "best" : ""}">${x === null ? "–" : fmt(x, 3)}${runs > 1 && x !== null ? ` <span class="muted">± ${fmt(rows[i].cost_std, 3)}</span>` : ""}</td>`).join("") +
+      hv.map((x) => `<td class="num">${x === null ? "–" : fmt(x)}</td>`).join("") +
       `<td class="num">${rows[0] ? fmt(rows[0].repo_hv_mean) : "–"}</td>` +
       rows.map((r) => `<td class="num">${r ? fmt(r.time_mean_s, 1) : "–"}</td>`).join("") +
       rows.slice(1).map((r) => `<td class="num">${r && r.test_vs_dsde ? r.test_vs_dsde : "–"}</td>`).join("") +
       `<td>${bestName}</td></tr>`;
-    csvRows.push([n, ...hv.map((x) => (x === null ? "" : x)), rows[0] ? rows[0].repo_hv_mean : "", ...rows.map((r) => (r ? r.time_mean_s : "")), bestName]);
+    csvRows.push([n, ...cost.map((x) => (x === null ? "" : x)), ...hv.map((x) => (x === null ? "" : x)), rows[0] ? rows[0].repo_hv_mean : "", ...rows.map((r) => (r ? r.time_mean_s : "")), bestName]);
   }
   $("#bench-table").innerHTML = h + "</table>";
-  state.benchCSV = toCSV(["Instance", ...methods.map((m) => m + " HV"), "Authors HV", ...methods.map((m) => m + " time (s)"), "Best"], csvRows);
+  state.benchCSV = toCSV(["Instance", ...methods.map((m) => m + " total cost ($)"), ...methods.map((m) => m + " HV"), "Authors HV", ...methods.map((m) => m + " time (s)"), "Cheapest"], csvRows);
 }
 
 function switchTab(name) {

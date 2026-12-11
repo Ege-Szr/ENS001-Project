@@ -92,6 +92,38 @@ def ranksum_sign(a, b):
     return "+" if z > 0 else "-"
 
 
+def run_cost(o):
+    c = [s["f1"] + s["f2"] for s in o["nondominated"]]
+    return min(c) if c else np.nan
+
+
+def cost_test(a, b):
+    a = np.asarray(a, dtype=float)
+    b = np.asarray(b, dtype=float)
+    return ranksum_sign(np.where(np.isnan(a), -1e9, -a), np.where(np.isnan(b), -1e9, -b))
+
+
+def load_runs(out_dir, names, methods):
+    outs = []
+    if not os.path.isdir(out_dir):
+        return outs
+    want = {(n, METHOD_LABEL[m].replace("+", "_")): (n, m) for n in names for m in methods}
+    for f in sorted(os.listdir(out_dir)):
+        if not f.endswith(".json") or "_run" not in f:
+            continue
+        stem = f[:-5]
+        head, run = stem.rsplit("_run", 1)
+        key = next((k for k in want if head == f"{k[0]}_{k[1]}"), None)
+        if key is None or not run.isdigit():
+            continue
+        with open(os.path.join(out_dir, f)) as fh:
+            o = json.load(fh)
+        for x in ("hv_population", "hv_archive"):
+            o[x] = np.nan if o.get(x) is None else o[x]
+        outs.append(o)
+    return outs
+
+
 def one_run(job):
     name, run, method, args = job
     seed = args.seed + 1000 * run
@@ -137,11 +169,12 @@ def one_run(job):
 EXCEL_HEADERS = {
     "instance": "Instance", "customers": "Customers", "depots": "Depots", "satellites": "Satellites",
     "runs": "Runs", "hv_mean": "HV mean", "hv_std": "HV std", "hv_best": "HV best",
-    "runs_without_feasible": "Runs without feasible solution", "best_f1": "Best f1", "best_f2": "Best f2",
+    "runs_without_feasible": "Runs without feasible solution", "best_f1": "Best f1 fixed cost ($)", "best_f2": "Best f2 operating cost ($)",
     "trucks": "Trucks", "drones": "Drones", "pareto_solutions": "Pareto solutions (f1, f2)",
     "time_mean_s": "Mean time (s)", "repo_hv_mean": "Authors HV mean", "repo_hv_std": "Authors HV std",
     "hv_diff_pct": "HV difference (%)", "repo_time_s": "Authors time (s)", "method": "Method",
-    "ls_gain_pct": "Local search gain (%)", "test_vs_dsde": "vs DSDE (+ better, - worse, = no difference)",
+    "ls_gain_pct": "Local search gain (%)", "test_vs_dsde": "Cost vs DSDE (+ cheaper, - more expensive, = no difference)",
+    "cost_mean": "Total cost mean ($)", "cost_std": "Total cost std ($)", "cost_best": "Total cost best ($)",
 }
 
 
@@ -182,17 +215,18 @@ def write_excel(rows, path, names=None, methods=None):
     if names and methods and len(methods) > 1:
         ws2 = wb.create_sheet("Comparison")
         labels = [METHOD_LABEL[m] for m in methods]
-        ws2.append(["Instance"] + [f"{l} HV" for l in labels] + ["Authors HV"] + [f"{l} time (s)" for l in labels]
-                   + [f"{l} local search gain (%)" for l in labels[1:]] + [f"{l} vs DSDE" for l in labels[1:]]
-                   + ["Best method"])
+        ws2.append(["Instance"] + [f"{l} total cost ($)" for l in labels] + [f"{l} HV" for l in labels]
+                   + [f"{l} time (s)" for l in labels]
+                   + [f"{l} local search gain (%)" for l in labels[1:]] + [f"{l} cost vs DSDE" for l in labels[1:]]
+                   + ["Cheapest method"])
         green = PatternFill("solid", fgColor="C6EFCE")
         for n in names:
             rr = {r["method"]: r for r in rows if r["instance"] == n}
-            hvs = [rr[l]["hv_mean"] for l in labels]
-            fin = [h if np.isfinite(h) else -1 for h in hvs]
-            best_i = int(np.argmax(fin)) if max(fin) >= 0 else None
+            costs = [rr[l]["cost_mean"] for l in labels]
+            fin = [c if np.isfinite(c) else np.inf for c in costs]
+            best_i = int(np.argmin(fin)) if np.isfinite(min(fin)) else None
             tie = best_i is not None and sum(abs(f - fin[best_i]) < 1e-4 for f in fin) > 1
-            ws2.append([n] + [_cell(h) for h in hvs] + [_cell(rr[labels[0]]["repo_hv_mean"])]
+            ws2.append([n] + [_cell(c) for c in costs] + [_cell(rr[l]["hv_mean"]) for l in labels]
                        + [_cell(rr[l]["time_mean_s"]) for l in labels]
                        + [_cell(rr[l]["ls_gain_pct"]) for l in labels[1:]]
                        + [rr[l]["test_vs_dsde"] for l in labels[1:]]
@@ -206,8 +240,11 @@ def write_excel(rows, path, names=None, methods=None):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("-i", "--instances", nargs="+", default=["all"],
-                    help=f"'all' (60 instances), a set ({', '.join(CATEGORIES)}) or instance names like Ca2_35_50")
-    ap.add_argument("-r", "--runs", type=int, default=1, help="independent runs per instance (paper: 8)")
+                    help=f"'all' (240 instances), a set ({', '.join(CATEGORIES)}) or instance names like Ca2_35_50")
+    ap.add_argument("-r", "--runs", type=int, default=2, help="independent runs per instance (paper: 8)")
+    ap.add_argument("--start-run", type=int, default=1, help="number of the first run, e.g. 2 to add a second run")
+    ap.add_argument("--resume", action="store_true", help="skip runs whose result file already exists")
+    ap.add_argument("--summary-only", action="store_true", help="only rebuild the summary from the run files in --out")
     ap.add_argument("-w", "--workers", type=int, default=os.cpu_count() or 1, help="parallel processes")
     ap.add_argument("--N", type=int, default=20, help="population size")
     ap.add_argument("--maxFE", type=int, default=2000, help="function evaluations")
@@ -236,11 +273,15 @@ def main():
     names = list(dict.fromkeys(names))
     methods = ["reloc", "sa", "vns"] if args.ls == "all" else [args.ls]
     os.makedirs(os.path.join(args.out, "matrices"), exist_ok=True)
-    for n in names:
+    for n in [] if args.summary_only else names:
         write_matrices(load_instance(n), os.path.join(args.out, "matrices", f"{n}_matrices.xlsx"))
-    jobs = [(n, r, m, args) for n in names for m in methods for r in range(1, args.runs + 1)]
+    runs = range(args.start_run, args.start_run + args.runs)
+    jobs = [] if args.summary_only else [(n, r, m, args) for n in names for m in methods for r in runs]
+    if args.resume:
+        jobs = [j for j in jobs if not os.path.exists(os.path.join(
+            args.out, f"{j[0]}_{METHOD_LABEL[j[2]].replace('+', '_')}_run{j[1]}.json"))]
     jobs.sort(key=lambda j: -int(j[0].split("_")[2]))
-    print(f"{len(names)} instances x {len(methods)} methods x {args.runs} runs = {len(jobs)} runs, "
+    print(f"{len(names)} instances x {len(methods)} methods, runs {runs.start}-{runs.stop - 1}: {len(jobs)} runs to do, "
           f"{args.workers} parallel workers", flush=True)
     t_start = time.time()
     outs = []
@@ -258,11 +299,19 @@ def main():
         for j in jobs:
             done(one_run(j))
 
+    outs = load_runs(args.out, names, methods)
+    if not outs:
+        print("no run files found in", args.out)
+        return
     rows = []
     for n, m in [(n, m) for n in names for m in methods]:
         o = sorted([x for x in outs if x["instance"] == n and x["method"] == m], key=lambda x: x["run"])
+        if not o:
+            continue
         hv = np.array([x["hv_population"] for x in o], dtype=float)
-        base = [x["hv_population"] for x in outs if x["instance"] == n and x["method"] == "reloc"]
+        cost = np.array([run_cost(x) for x in o], dtype=float)
+        base = sorted([x for x in outs if x["instance"] == n and x["method"] == "reloc"], key=lambda x: x["run"])
+        base_cost = [run_cost(x) for x in base]
         ref = REPO_HV.get(n, (np.nan,) * 4)
         _, ds, nc = n.split("_")
         sols = [s for x in o for s in x["nondominated"]]
@@ -278,6 +327,9 @@ def main():
                      "hv_std": np.nanstd(hv) if np.isfinite(hv).any() else np.nan,
                      "hv_best": np.nanmax(hv) if np.isfinite(hv).any() else np.nan,
                      "runs_without_feasible": int(np.isnan(hv).sum()),
+                     "cost_mean": np.nanmean(cost) if np.isfinite(cost).any() else np.nan,
+                     "cost_std": np.nanstd(cost) if np.isfinite(cost).any() else np.nan,
+                     "cost_best": np.nanmin(cost) if np.isfinite(cost).any() else np.nan,
                      "best_f1": best["f1"] if best else np.nan,
                      "best_f2": best["f2"] if best else np.nan,
                      "trucks": len(best["routes"]["trucks"]) if best else "",
@@ -285,7 +337,7 @@ def main():
                      "pareto_solutions": " ; ".join(f"({a}, {b})" for a, b in pareto),
                      "time_mean_s": np.mean([x["runtime_s"] for x in o]),
                      "ls_gain_pct": np.mean([x["ls_gain_pct"] for x in o]),
-                     "test_vs_dsde": "" if m == "reloc" else ranksum_sign(hv, base),
+                     "test_vs_dsde": "" if m == "reloc" else cost_test(cost, base_cost),
                      "repo_hv_mean": ref[0], "repo_hv_std": ref[1],
                      "hv_diff_pct": (hv_mean - ref[0]) / ref[0] * 100 if np.isfinite(hv_mean) and ref[0] else np.nan,
                      "repo_time_s": ref[3]})
@@ -295,16 +347,21 @@ def main():
         w.writeheader()
         for r in rows:
             w.writerow({k: (f"{v:.4f}" if isinstance(v, float) else v) for k, v in r.items()})
+    names = list(dict.fromkeys(r["instance"] for r in rows))
+    methods = [m for m in methods if any(r["method"] == METHOD_LABEL[m] for r in rows)]
     write_excel(rows, os.path.join(args.out, "summary.xlsx"), names, methods)
     if args.plot:
-        from dsde.plotting import plot_hv_comparison
+        from dsde.plotting import plot_cost_comparison, plot_hv_comparison
         for cat in dict.fromkeys(category_of(n) for n in names):
+            plot_cost_comparison([r for r in rows if category_of(r["instance"]) == cat],
+                                 os.path.join(args.out, f"cost_comparison_{cat}.png"),
+                                 f"Total cost comparison on the {cat} instances")
             plot_hv_comparison([r for r in rows if category_of(r["instance"]) == cat],
                                os.path.join(args.out, f"hv_comparison_{cat}.png"), f"HV comparison on the {cat} instances")
-    print("\ninstance    method     runs  HV mean (std)      repo HV mean (std)   best (f1, f2)      trucks drones  time[s]")
+    print("\ninstance    method     runs  cost mean (std)     HV mean (std)      best (f1, f2)      trucks drones  time[s]")
     for r in rows:
-        print(f"{r['instance']:11s} {r['method']:9s} {r['runs']:4d}  {r['hv_mean']:.4f} ({r['hv_std']:.4f})    "
-              f"{r['repo_hv_mean']:.4f} ({r['repo_hv_std']:.4f})      "
+        print(f"{r['instance']:11s} {r['method']:9s} {r['runs']:4d}  {r['cost_mean']:.3f} ({r['cost_std']:.3f})    "
+              f"{r['hv_mean']:.4f} ({r['hv_std']:.4f})    "
               f"({r['best_f1']:.2f}, {r['best_f2']:.3f})   {r['trucks']!s:>6} {r['drones']!s:>6}  {r['time_mean_s']:.1f}")
 
 if __name__ == "__main__":

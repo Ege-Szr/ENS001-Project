@@ -7,7 +7,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 from dsde.instance import problem_names
 NUM = ["customers", "depots", "satellites", "runs", "hv_mean", "hv_std", "hv_best", "runs_without_feasible",
-       "best_f1", "best_f2", "trucks", "drones", "time_mean_s", "repo_hv_mean", "repo_hv_std", "hv_diff_pct",
+       "cost_mean", "cost_std", "cost_best", "best_f1", "best_f2", "trucks", "drones", "time_mean_s", "repo_hv_mean", "repo_hv_std", "hv_diff_pct",
        "repo_time_s", "ls_gain_pct"]
 
 
@@ -54,8 +54,9 @@ def main():
     methods = list(dict.fromkeys(r["method"] for r in out_rows))
     runs = int(max(r["runs"] or 0 for r in out_rows))
     note = (f"{len(instances)} instances × {len(methods)} methods × {runs} run(s), N = 20, 2000 evaluations. "
-            + ("With a single run there is no standard deviation or statistical test; for 8 runs as in the paper "
-               "run python run_dsde.py -r 8." if runs == 1 else "Tests: Wilcoxon rank-sum at the 5% level."))
+            "Methods are compared by total cost f1 + f2 (lowest cost solution of each run, mean over runs, lower is better). "
+            + ("With a single run there is no standard deviation or statistical test." if runs == 1
+               else "Cost tests: Wilcoxon rank-sum at the 5% level."))
     data = {"instances": instances, "methods": methods, "runs": runs, "note": note, "rows": out_rows}
     os.makedirs(os.path.dirname(dst), exist_ok=True)
     with open(dst, "w", encoding="utf-8") as fh:

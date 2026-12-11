@@ -19,10 +19,15 @@ Trucks bring parcels from the depots to satellites. Drones start from a satellit
 window. Drone capacity is 10 kg and the battery is 550 Wh. The drone power depends on the load it carries,
 P = (W + y)^(3/2) * sqrt(g^3 / (2 rho zeta n)), and waiting in the air also uses energy.
 
-There are two objectives, both minimised:
+There are two objectives, both are costs in $ and both are minimised:
 
-- f1 = 12.5 * (number of truck routes) + 3.36 * (number of drone trips)
-- f2 = truck distance cost + drone energy cost
+- f1, fixed cost = 12.5 * (number of truck routes) + 3.36 * (number of drone trips)
+- f2, operating cost = 0.01286 * (truck km) + 0.0001 * (drone Wh)
+- total cost = f1 + f2
+
+The algorithm still finds a Pareto front of (f1, f2) like in the paper. To compare the methods we use
+the total cost: in every run we take the Pareto solution with the lowest f1 + f2, then we take the mean
+over the runs. The method with the lower mean cost is the better one. HV is kept as extra information.
 
 ## How to run
 
@@ -32,7 +37,7 @@ Install the packages:
 pip install -r requirements.txt
 ```
 
-Run everything (240 instances, DSDE / DSDE+SA / DSDE+VNS, 1 run each). This is also what the Run button in
+Run everything (240 instances, DSDE / DSDE+SA / DSDE+VNS, 2 runs each). This is also what the Run button in
 VS Code does. It takes long (several hours, the 100 customer instances are the slow ones), so for a quick
 run use one set:
 
@@ -65,14 +70,17 @@ Options of run_dsde.py:
 | Option | Default | Meaning |
 |---|---|---|
 | `-i` | `all` | `all`, a set like `Ca1` or `Cb3`, or instance names like `Cd2_35_50` |
-| `-r` | 1 | runs per instance (the paper uses 8) |
+| `-r` | 2 | runs per instance (the paper uses 8) |
+| `--start-run` | 1 | number of the first run, `-r 1 --start-run 2` adds only run 2 |
+| `--resume` | off | skips runs whose json file is already in the output folder |
+| `--summary-only` | off | does not run anything, only rebuilds the summary from the json files |
 | `-w` | number of CPUs | parallel processes |
 | `--ls` | `all` | `reloc` (original DSDE), `sa`, `vns` or `all` |
 | `--N`, `--maxFE` | 20, 2000 | population size and evaluations, same as the paper |
 | `--de-params` | `repo` | `repo` = random CR, F every generation like DSDE.m, `paper` = CR 1, F 0.5 |
 | `--theta` | 0 | parcel preparation time at the satellite (min) |
 | `--fix-truck-time` | off | fixes the truck arrival time bug in the original code (see below) |
-| `--plot` | on | saves route, Pareto and HV plots |
+| `--plot` | on | saves route, Pareto, HV and cost plots |
 
 Instance names look like `Ca1_23_15`: set Ca1, 2 depots, 3 satellites, 15 customers. The data is in
 `data/<set>/`. The MATLAB problem files of all sets are the same, only the csv file changes. The authors'
@@ -81,16 +89,24 @@ and Cd there is no authors' HV to compare with.
 
 Outputs (in `results/` by default):
 
-- `summary.xlsx` and `summary.csv`: HV of every method next to the HV of the authors' runs. The
-  Comparison sheet also has run times, local search gain and the Wilcoxon test against DSDE (needs at
-  least 2 runs)
-- `hv_comparison_<set>.png`: bar chart for each set
+- `summary.xlsx` and `summary.csv`: total cost (mean, std, best) of every method, the best f1 and f2,
+  and the HV next to the authors' HV. The Comparison sheet marks the cheapest method and has run times,
+  local search gain and the Wilcoxon test on the cost against DSDE (needs at least 2 runs)
+- `cost_comparison_<set>.png`: total cost bar chart for each set
+- `hv_comparison_<set>.png`: HV bar chart for each set
 - `<instance>_<method>_run<k>.json` and the png plots for each run
 - `matrices/<instance>_matrices.xlsx`: distance and time matrices
 
+The summary is built from all the json files in the output folder. So if a long run stops, start it
+again with `--resume` and it continues where it stopped:
+
+```bash
+python run_dsde.py -i Cc1 --resume -o results
+```
+
 ## Web app
 
-The app shows the instance, runs the three methods and draws the routes, Pareto front and HV curve. It
+The app shows the instance, runs the three methods and draws the routes, Pareto front and HV curve, and compares the methods by total cost. It
 uses Pyodide, so the same Python code from `dsde/` runs inside the browser. You can open it from the link
 above, or locally with:
 
