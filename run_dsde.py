@@ -19,8 +19,11 @@ def _load_repo_hv():
     if os.path.exists(path):
         with open(path, newline="") as fh:
             for r in csv.DictReader(fh):
-                out[r["instance"]] = (float(r["hv_mean"]), float(r["hv_std"]), int(r["runs_without_feasible"]),
-                                      float(r["time_s"]))
+                n, miss = int(r["runs"]), int(r["runs_without_feasible"])
+                m, sd, k = float(r["hv_mean"]), float(r["hv_std"]), int(r["runs"]) - int(r["runs_without_feasible"])
+                mean0 = m * k / n if k else 0.0
+                std0 = math.sqrt(max((sd * sd + m * m) * k / n - mean0 * mean0, 0.0)) if k else 0.0
+                out[r["instance"]] = (mean0, std0, miss, float(r["time_s"]))
     return out
 
 
@@ -62,45 +65,9 @@ def human_routes(inst, r):
 METHOD_LABEL = {"reloc": "DSDE", "sa": "DSDE+SA", "vns": "DSDE+VNS"}
 
 
-def ranksum_sign(a, b):
-    a = np.nan_to_num(np.asarray(a, dtype=float))
-    b = np.nan_to_num(np.asarray(b, dtype=float))
-    n1, n2 = len(a), len(b)
-    if n1 < 2 or n2 < 2:
-        return ""
-    allv = np.concatenate([a, b])
-    order = allv.argsort(kind="mergesort")
-    ranks = np.empty(len(allv))
-    sv = allv[order]
-    i = 0
-    while i < len(sv):
-        j = i
-        while j + 1 < len(sv) and sv[j + 1] == sv[i]:
-            j += 1
-        ranks[order[i:j + 1]] = (i + j) / 2 + 1
-        i = j + 1
-    U = ranks[:n1].sum() - n1 * (n1 + 1) / 2
-    n = n1 + n2
-    _, counts = np.unique(allv, return_counts=True)
-    var = n1 * n2 / 12 * ((n + 1) - (counts ** 3 - counts).sum() / (n * (n - 1)))
-    if var <= 0:
-        return "="
-    z = (U - n1 * n2 / 2) / np.sqrt(var)
-    p = math.erfc(abs(z) / math.sqrt(2))
-    if p >= 0.05:
-        return "="
-    return "+" if z > 0 else "-"
-
-
 def run_cost(o):
     c = [s["f1"] + s["f2"] for s in o["nondominated"]]
     return min(c) if c else np.nan
-
-
-def cost_test(a, b):
-    a = np.asarray(a, dtype=float)
-    b = np.asarray(b, dtype=float)
-    return ranksum_sign(np.where(np.isnan(a), -1e9, -a), np.where(np.isnan(b), -1e9, -b))
 
 
 def load_runs(out_dir, names, methods):
@@ -168,13 +135,14 @@ def one_run(job):
 
 EXCEL_HEADERS = {
     "instance": "Instance", "customers": "Customers", "depots": "Depots", "satellites": "Satellites",
-    "runs": "Runs", "hv_mean": "HV mean", "hv_std": "HV std", "hv_best": "HV best",
-    "runs_without_feasible": "Runs without feasible solution", "best_f1": "Best f1 fixed cost ($)", "best_f2": "Best f2 operating cost ($)",
+    "runs": "Runs", "hv_mean": "HV mean (no feasible = 0)", "hv_std": "HV std", "hv_best": "HV best",
+    "feasible_rate": "Feasible rate", "f1_mean": "Mean best f1 fixed cost ($)", "f2_mean": "Mean best f2 operating cost ($)",
+    "runs_without_feasible": "Runs without feasible solution", "best_f1": "f1 of cheapest solution ($)", "best_f2": "f2 of cheapest solution ($)",
     "trucks": "Trucks", "drones": "Drones", "pareto_solutions": "Pareto solutions (f1, f2)",
-    "time_mean_s": "Mean time (s)", "repo_hv_mean": "Authors HV mean", "repo_hv_std": "Authors HV std",
+    "time_mean_s": "Mean time (s)", "repo_hv_mean": "Authors HV mean (no feasible = 0)", "repo_hv_std": "Authors HV std",
     "hv_diff_pct": "HV difference (%)", "repo_time_s": "Authors time (s)", "method": "Method",
-    "ls_gain_pct": "Local search gain (%)", "test_vs_dsde": "Cost vs DSDE (+ cheaper, - more expensive, = no difference)",
-    "cost_mean": "Total cost mean ($)", "cost_std": "Total cost std ($)", "cost_best": "Total cost best ($)",
+    "ls_gain_pct": "Local search gain (%)",
+    "cost_mean": "Total cost mean ($, secondary)", "cost_std": "Total cost std ($)", "cost_best": "Total cost best ($)",
 }
 
 
@@ -215,25 +183,36 @@ def write_excel(rows, path, names=None, methods=None):
     if names and methods and len(methods) > 1:
         ws2 = wb.create_sheet("Comparison")
         labels = [METHOD_LABEL[m] for m in methods]
-        ws2.append(["Instance"] + [f"{l} total cost ($)" for l in labels] + [f"{l} HV" for l in labels]
-                   + [f"{l} time (s)" for l in labels]
-                   + [f"{l} local search gain (%)" for l in labels[1:]] + [f"{l} cost vs DSDE" for l in labels[1:]]
-                   + ["Cheapest method"])
+        ws2.append(["Instance"] + [f"{l} HV" for l in labels] + ["Authors HV"]
+                   + [f"{l} feasible rate" for l in labels] + [f"{l} mean f1 ($)" for l in labels]
+                   + [f"{l} mean f2 ($)" for l in labels] + [f"{l} total cost ($, secondary)" for l in labels]
+                   + [f"{l} time (s)" for l in labels] + ["Highest HV"])
         green = PatternFill("solid", fgColor="C6EFCE")
         for n in names:
             rr = {r["method"]: r for r in rows if r["instance"] == n}
-            costs = [rr[l]["cost_mean"] for l in labels]
-            fin = [c if np.isfinite(c) else np.inf for c in costs]
-            best_i = int(np.argmin(fin)) if np.isfinite(min(fin)) else None
-            tie = best_i is not None and sum(abs(f - fin[best_i]) < 1e-4 for f in fin) > 1
-            ws2.append([n] + [_cell(c) for c in costs] + [_cell(rr[l]["hv_mean"]) for l in labels]
-                       + [_cell(rr[l]["time_mean_s"]) for l in labels]
-                       + [_cell(rr[l]["ls_gain_pct"]) for l in labels[1:]]
-                       + [rr[l]["test_vs_dsde"] for l in labels[1:]]
-                       + ["no feasible solution" if best_i is None else ("tie" if tie else labels[best_i])])
-            if best_i is not None and not tie:
-                ws2.cell(row=ws2.max_row, column=2 + best_i).fill = green
+            hvs = [rr[l]["hv_mean"] for l in labels]
+            top = max(hvs)
+            win = [i for i, h in enumerate(hvs) if abs(h - top) < 1e-6]
+            best = "no feasible solution" if top <= 0 else ("tie" if len(win) > 1 else labels[win[0]])
+            ws2.append([n] + [_cell(h) for h in hvs] + [_cell(rr[labels[0]]["repo_hv_mean"])]
+                       + [_cell(rr[l]["feasible_rate"]) for l in labels] + [_cell(rr[l]["f1_mean"]) for l in labels]
+                       + [_cell(rr[l]["f2_mean"]) for l in labels] + [_cell(rr[l]["cost_mean"]) for l in labels]
+                       + [_cell(rr[l]["time_mean_s"]) for l in labels] + [best])
+            if top > 0 and len(win) == 1:
+                ws2.cell(row=ws2.max_row, column=2 + win[0]).fill = green
         _style_header(ws2, Alignment, Font, PatternFill, get_column_letter)
+        try:
+            from dsde.stats import hv_tests
+            tests = hv_tests(rows)
+        except ImportError:
+            tests = []
+        if tests:
+            ws3 = wb.create_sheet("HV test")
+            ws3.append(["Scope", "Method", "vs", "Instances", "Better", "Worse", "Tie", "p-value", "Result (+ / - / =)"])
+            for t in tests:
+                ws3.append([t["scope"], t["method"], t["vs"], t["instances"], t["better"], t["worse"], t["tie"],
+                            round(t["p_value"], 4), t["result"]])
+            _style_header(ws3, Alignment, Font, PatternFill, get_column_letter)
     wb.save(path)
 
 
@@ -308,10 +287,12 @@ def main():
         o = sorted([x for x in outs if x["instance"] == n and x["method"] == m], key=lambda x: x["run"])
         if not o:
             continue
-        hv = np.array([x["hv_population"] for x in o], dtype=float)
+        hv_raw = np.array([x["hv_population"] for x in o], dtype=float)
+        feasible = np.isfinite(hv_raw)
+        hv = np.where(feasible, hv_raw, 0.0)
         cost = np.array([run_cost(x) for x in o], dtype=float)
-        base = sorted([x for x in outs if x["instance"] == n and x["method"] == "reloc"], key=lambda x: x["run"])
-        base_cost = [run_cost(x) for x in base]
+        f1 = np.array([min(s["f1"] for s in x["nondominated"]) if x["nondominated"] else np.nan for x in o])
+        f2 = np.array([min(s["f2"] for s in x["nondominated"]) if x["nondominated"] else np.nan for x in o])
         ref = REPO_HV.get(n, (np.nan,) * 4)
         _, ds, nc = n.split("_")
         sols = [s for x in o for s in x["nondominated"]]
@@ -319,14 +300,17 @@ def main():
         pareto = sorted({(round(s["f1"], 2), round(s["f2"], 3)) for s in sols
                          if not any(t["f1"] <= s["f1"] and t["f2"] <= s["f2"]
                                     and (t["f1"] < s["f1"] or t["f2"] < s["f2"]) for t in sols)})
-        hv_mean = np.nanmean(hv) if np.isfinite(hv).any() else np.nan
+        hv_mean = float(np.mean(hv))
         rows.append({"instance": n, "method": METHOD_LABEL[m],
                      "customers": int(nc), "depots": int(ds[0]), "satellites": int(ds[1]),
                      "runs": len(o),
                      "hv_mean": hv_mean,
-                     "hv_std": np.nanstd(hv) if np.isfinite(hv).any() else np.nan,
-                     "hv_best": np.nanmax(hv) if np.isfinite(hv).any() else np.nan,
-                     "runs_without_feasible": int(np.isnan(hv).sum()),
+                     "hv_std": float(np.std(hv)),
+                     "hv_best": float(np.max(hv)),
+                     "feasible_rate": float(feasible.mean()),
+                     "runs_without_feasible": int((~feasible).sum()),
+                     "f1_mean": np.nanmean(f1) if np.isfinite(f1).any() else np.nan,
+                     "f2_mean": np.nanmean(f2) if np.isfinite(f2).any() else np.nan,
                      "cost_mean": np.nanmean(cost) if np.isfinite(cost).any() else np.nan,
                      "cost_std": np.nanstd(cost) if np.isfinite(cost).any() else np.nan,
                      "cost_best": np.nanmin(cost) if np.isfinite(cost).any() else np.nan,
@@ -337,9 +321,8 @@ def main():
                      "pareto_solutions": " ; ".join(f"({a}, {b})" for a, b in pareto),
                      "time_mean_s": np.mean([x["runtime_s"] for x in o]),
                      "ls_gain_pct": np.mean([x["ls_gain_pct"] for x in o]),
-                     "test_vs_dsde": "" if m == "reloc" else cost_test(cost, base_cost),
                      "repo_hv_mean": ref[0], "repo_hv_std": ref[1],
-                     "hv_diff_pct": (hv_mean - ref[0]) / ref[0] * 100 if np.isfinite(hv_mean) and ref[0] else np.nan,
+                     "hv_diff_pct": (hv_mean - ref[0]) / ref[0] * 100 if np.isfinite(ref[0]) and ref[0] else np.nan,
                      "repo_time_s": ref[3]})
     os.makedirs(args.out, exist_ok=True)
     with open(os.path.join(args.out, "summary.csv"), "w", newline="", encoding="utf-8") as fh:
@@ -358,10 +341,10 @@ def main():
                                  f"Total cost comparison on the {cat} instances")
             plot_hv_comparison([r for r in rows if category_of(r["instance"]) == cat],
                                os.path.join(args.out, f"hv_comparison_{cat}.png"), f"HV comparison on the {cat} instances")
-    print("\ninstance    method     runs  cost mean (std)     HV mean (std)      best (f1, f2)      trucks drones  time[s]")
+    print("\ninstance    method     runs  HV mean (std)      feasible  total cost   best (f1, f2)      trucks drones  time[s]")
     for r in rows:
-        print(f"{r['instance']:11s} {r['method']:9s} {r['runs']:4d}  {r['cost_mean']:.3f} ({r['cost_std']:.3f})    "
-              f"{r['hv_mean']:.4f} ({r['hv_std']:.4f})    "
+        print(f"{r['instance']:11s} {r['method']:9s} {r['runs']:4d}  {r['hv_mean']:.4f} ({r['hv_std']:.4f})    "
+              f"{r['feasible_rate']:.2f}      {r['cost_mean']:.3f}    "
               f"({r['best_f1']:.2f}, {r['best_f2']:.3f})   {r['trucks']!s:>6} {r['drones']!s:>6}  {r['time_mean_s']:.1f}")
 
 if __name__ == "__main__":

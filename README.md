@@ -23,11 +23,13 @@ There are two objectives, both are costs in $ and both are minimised:
 
 - f1, fixed cost = 12.5 * (number of truck routes) + 3.36 * (number of drone trips)
 - f2, operating cost = 0.01286 * (truck km) + 0.0001 * (drone Wh)
-- total cost = f1 + f2
 
-The algorithm still finds a Pareto front of (f1, f2) like in the paper. To compare the methods we use
-the total cost: in every run we take the Pareto solution with the lowest f1 + f2, then we take the mean
-over the runs. The method with the lower mean cost is the better one. HV is kept as extra information.
+Like the paper (Section 3.2.1) we do not add the two costs together, because f1 (25 to 100 $) is much
+larger than f2 (1 to 8 $) and the sum would almost only count vehicles. The solver returns a set of
+Pareto solutions, and as in the paper (Section 5.2.1, Table 7) we compare the methods by the hypervolume
+(HV) of this set in the (f1, f2) cost space: higher HV means lower fixed cost, lower operating cost, or
+both. A run without a feasible solution counts as HV = 0. The total cost f1 + f2 of the cheapest Pareto
+solution is only shown as a secondary indicator.
 
 ## How to run
 
@@ -89,11 +91,12 @@ and Cd there is no authors' HV to compare with.
 
 Outputs (in `results/` by default):
 
-- `summary.xlsx` and `summary.csv`: total cost (mean, std, best) of every method, the best f1 and f2,
-  and the HV next to the authors' HV. The Comparison sheet marks the cheapest method and has run times,
-  local search gain and the Wilcoxon test on the cost against DSDE (needs at least 2 runs)
-- `cost_comparison_<set>.png`: total cost bar chart for each set
+- `summary.xlsx` and `summary.csv`: for every method the HV (mean, std, best; no feasible solution = 0),
+  the feasible rate, the mean best f1 and mean best f2 of the runs, the total cost as a secondary value,
+  and the authors' HV (also with no feasible = 0). The Comparison sheet marks the method with the
+  highest HV. The HV test sheet has the paired Wilcoxon signed-rank test against DSDE over the instances
 - `hv_comparison_<set>.png`: HV bar chart for each set
+- `cost_comparison_<set>.png`: total cost bar chart for each set (secondary)
 - `<instance>_<method>_run<k>.json` and the png plots for each run
 - `matrices/<instance>_matrices.xlsx`: distance and time matrices
 
@@ -106,7 +109,7 @@ python run_dsde.py -i Cc1 --resume -o results
 
 ## Web app
 
-The app shows the instance, runs the three methods and draws the routes, Pareto front and HV curve, and compares the methods by total cost. It
+The app shows the instance, runs the three methods and draws the routes, Pareto front and HV curve, and compares the methods by HV. It
 uses Pyodide, so the same Python code from `dsde/` runs inside the browser. You can open it from the link
 above, or locally with:
 
@@ -118,9 +121,16 @@ Do not open `index.html` by double clicking, the browser cannot load Python from
 `.nojekyll` file is needed for GitHub Pages, otherwise `dsde/__init__.py` is not published.
 
 The Experiment results tab reads `web/data/results.json`. It has all 240 instances (Ca, Cb, Cc and
-Cd), the three methods and 2 runs each. With the lowest mean total cost, DSDE+SA wins on 101 instances,
-DSDE+VNS on 65 and DSDE on 53, and 21 are ties. With only 2 runs per method the Wilcoxon test cannot
-reach the 5% level, so it shows "=" everywhere; more runs (`-r 8`) are needed for a real test.
+Cd), the three methods and 2 runs each. With the highest mean HV, DSDE+SA wins on 105 instances,
+DSDE+VNS on 62 and DSDE on 62, and 11 are ties. The feasible rates are 99.4 % (DSDE+SA), 98.5 % (DSDE)
+and 98.3 % (DSDE+VNS).
+
+With only 2 runs per instance a test inside one instance is not possible, so we test over the
+instances: for every instance we take the mean HV of the 2 runs, and compare each method with DSDE
+using the paired Wilcoxon signed-rank test (5% level), on all 240 instances and on each group of 60.
+On all 240 instances DSDE+SA is significantly better than DSDE (139 better, 89 worse, 12 ties,
+p = 0.006). It is also better on Cd (p = 0.001) but worse on Cc (p = 0.026); on Ca and Cb the
+difference is not significant. DSDE+VNS shows no significant difference from DSDE.
 
 To rebuild it from a new experiment (it accepts several result folders, or a folder with one subfolder
 per set):

@@ -134,10 +134,10 @@
             <p class="formula">f<sub>1</sub> (fixed cost) = 12.5 · (truck routes) + 3.36 · (drone trips)</p>
             <p class="formula">f<sub>2</sub> (operating cost) = 0.01286 · (truck km) + 0.0001 · (drone Wh)</p>
             <p class="formula">Total cost = f<sub>1</sub> + f<sub>2</sub></p>
-            <p class="muted">The algorithm searches for the best trade-offs between f<sub>1</sub> and f<sub>2</sub>
-              (<b>Pareto solutions</b>). We compare the methods by <b>total cost</b>: for every run we take the Pareto
-              solution with the lowest f<sub>1</sub> + f<sub>2</sub>, and the method with the lower cost wins.
-              The hypervolume (HV) is still shown as extra information.</p>
+            <p class="muted">The solver returns a set of Pareto solutions. As in the paper, we compare the methods by
+              the hypervolume (HV) of this set in the (f<sub>1</sub>, f<sub>2</sub>) cost space: higher HV means lower
+              fixed cost, lower operating cost, or both. The total cost f<sub>1</sub> + f<sub>2</sub> of the cheapest
+              Pareto solution is shown only as a secondary indicator.</p>
           </details>
           <details>
             <summary><b>Constraints</b></summary>
@@ -217,9 +217,15 @@
         <canvas id="bench-chart" class="chart" height="320"></canvas>
       </div>
       <div class="panel">
-        <h4>Which method wins? <span class="muted">(number of instances where each method has the lowest mean total cost)</span></h4>
+        <h4>Which method wins? <span class="muted">(number of instances where each method has the highest mean HV; runs without a feasible solution count as HV = 0)</span></h4>
         <div id="bench-summary" class="table-wrap"></div>
-        <p class="muted">* Average total cost over the instances where all three methods found a feasible solution.</p>
+        <p class="muted">Mean HV and feasible rate are taken over all instances of the set. Feasible rate = share of runs that found a solution meeting all time windows.</p>
+      </div>
+      <div class="panel">
+        <h4>Statistical test <span class="muted">(paired Wilcoxon signed-rank vs DSDE over instances, mean HV of the runs per instance, 5% level)</span></h4>
+        <div id="bench-tests" class="table-wrap"></div>
+        <p class="muted">Better / Worse / Tie: number of instances where the method has a higher / lower / equal mean HV than DSDE.
+          Result: + significantly better than DSDE, − significantly worse, = no significant difference (as the +/−/= marks in Table 7 of the paper).</p>
       </div>
       <div class="panel">
         <h4>Instance by instance</h4>
