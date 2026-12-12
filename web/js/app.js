@@ -558,8 +558,10 @@ function renderBench() {
   Viz.barChart($("#bench-chart"), names, series, { ylabel: "HV (higher = better)" });
   let h = "<table><tr><th>Instance</th>" + methods.map((m) => `<th class="num">${m} HV</th>`).join("") + '<th class="num">Authors HV</th>' +
     methods.map((m) => `<th class="num">${m} feasible rate</th>`).join("") +
-    methods.map((m) => `<th class="num">${m} mean f1 ($)</th>`).join("") +
-    methods.map((m) => `<th class="num">${m} mean f2 ($)</th>`).join("") +
+    methods.map((m) => `<th class="num">${m} avg f1 ($)</th>`).join("") +
+    methods.map((m) => `<th class="num">${m} avg f2 ($)</th>`).join("") +
+    methods.map((m) => `<th class="num">${m} best f1 ($)</th>`).join("") +
+    methods.map((m) => `<th class="num">${m} best f2 ($)</th>`).join("") +
     methods.map((m) => `<th class="num">${m} total cost ($, secondary)</th>`).join("") +
     methods.map((m) => `<th class="num">${m} time (s)</th>`).join("") + "<th>Highest HV</th></tr>";
   const csvRows = [];
@@ -578,16 +580,19 @@ function renderBench() {
       rows.map((r) => `<td class="num">${pct(val(r, "feasible_rate"))}</td>`).join("") +
       rows.map((r) => cell(val(r, "f1_mean"), 2)).join("") +
       rows.map((r) => cell(val(r, "f2_mean"), 3)).join("") +
+      rows.map((r) => cell(val(r, "f1_min"), 2)).join("") +
+      rows.map((r) => cell(val(r, "f2_min"), 3)).join("") +
       rows.map((r) => cell(val(r, "cost_mean"), 3)).join("") +
       rows.map((r) => cell(val(r, "time_mean_s"), 1)).join("") +
       `<td>${bestName}</td></tr>`;
     const v = (k) => rows.map((r) => (val(r, k) === null ? "" : val(r, k)));
     csvRows.push([n, ...v("hv_mean"), ...v("hv_std"), rows[0] && rows[0].repo_hv_mean !== null ? rows[0].repo_hv_mean : "",
-      ...v("feasible_rate"), ...v("f1_mean"), ...v("f2_mean"), ...v("cost_mean"), ...v("time_mean_s"), bestName]);
+      ...v("feasible_rate"), ...v("f1_mean"), ...v("f2_mean"), ...v("f1_min"), ...v("f2_min"), ...v("cost_mean"), ...v("time_mean_s"), bestName]);
   }
   $("#bench-table").innerHTML = h + "</table>";
   state.benchCSV = toCSV(["Instance", ...methods.map((m) => m + " HV mean"), ...methods.map((m) => m + " HV std"), "Authors HV",
-    ...methods.map((m) => m + " feasible rate"), ...methods.map((m) => m + " mean f1 ($)"), ...methods.map((m) => m + " mean f2 ($)"),
+    ...methods.map((m) => m + " feasible rate"), ...methods.map((m) => m + " avg f1 ($)"), ...methods.map((m) => m + " avg f2 ($)"),
+    ...methods.map((m) => m + " best f1 ($)"), ...methods.map((m) => m + " best f2 ($)"),
     ...methods.map((m) => m + " total cost ($, secondary)"), ...methods.map((m) => m + " time (s)"), "Highest HV"], csvRows);
 }
 

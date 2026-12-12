@@ -219,7 +219,9 @@
       <div class="panel">
         <h4>Which method wins? <span class="muted">(number of instances where each method has the highest mean HV; runs without a feasible solution count as HV = 0)</span></h4>
         <div id="bench-summary" class="table-wrap"></div>
-        <p class="muted">Mean HV and feasible rate are taken over all instances of the set. Feasible rate = share of runs that found a solution meeting all time windows.</p>
+        <p class="muted">Mean HV and feasible rate are taken over all instances of the set. Feasible rate = share of runs that found a solution meeting all time windows.
+          In the instance table, avg f1 / avg f2 is the mean over all solutions of the Pareto set in each run, as Avg(Obj1, Obj2) in Tables 5 and 10 of the paper;
+          best f1 / best f2 is the lowest value in the Pareto set. Both are then averaged over the runs that found a feasible solution.</p>
       </div>
       <div class="panel">
         <h4>Statistical test <span class="muted">(paired Wilcoxon signed-rank vs DSDE over instances, mean HV of the runs per instance, 5% level)</span></h4>

@@ -92,7 +92,9 @@ and Cd there is no authors' HV to compare with.
 Outputs (in `results/` by default):
 
 - `summary.xlsx` and `summary.csv`: for every method the HV (mean, std, best; no feasible solution = 0),
-  the feasible rate, the mean best f1 and mean best f2 of the runs, the total cost as a secondary value,
+  the feasible rate, avg f1 and avg f2 (mean over all solutions of the Pareto set in each run, like
+  Avg(Obj1, Obj2) in Tables 5 and 10 of the paper), best f1 and best f2 (lowest value in the Pareto set),
+  all averaged over the runs with a feasible solution, the total cost as a secondary value,
   and the authors' HV (also with no feasible = 0). The Comparison sheet marks the method with the
   highest HV. The HV test sheet has the paired Wilcoxon signed-rank test against DSDE over the instances
 - `hv_comparison_<set>.png`: HV bar chart for each set

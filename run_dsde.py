@@ -136,7 +136,8 @@ def one_run(job):
 EXCEL_HEADERS = {
     "instance": "Instance", "customers": "Customers", "depots": "Depots", "satellites": "Satellites",
     "runs": "Runs", "hv_mean": "HV mean (no feasible = 0)", "hv_std": "HV std", "hv_best": "HV best",
-    "feasible_rate": "Feasible rate", "f1_mean": "Mean best f1 fixed cost ($)", "f2_mean": "Mean best f2 operating cost ($)",
+    "feasible_rate": "Feasible rate", "f1_mean": "Avg f1 fixed cost ($, mean over Pareto set)", "f2_mean": "Avg f2 operating cost ($, mean over Pareto set)",
+    "f1_min": "Best f1 fixed cost ($)", "f2_min": "Best f2 operating cost ($)",
     "runs_without_feasible": "Runs without feasible solution", "best_f1": "f1 of cheapest solution ($)", "best_f2": "f2 of cheapest solution ($)",
     "trucks": "Trucks", "drones": "Drones", "pareto_solutions": "Pareto solutions (f1, f2)",
     "time_mean_s": "Mean time (s)", "repo_hv_mean": "Authors HV mean (no feasible = 0)", "repo_hv_std": "Authors HV std",
@@ -184,8 +185,9 @@ def write_excel(rows, path, names=None, methods=None):
         ws2 = wb.create_sheet("Comparison")
         labels = [METHOD_LABEL[m] for m in methods]
         ws2.append(["Instance"] + [f"{l} HV" for l in labels] + ["Authors HV"]
-                   + [f"{l} feasible rate" for l in labels] + [f"{l} mean f1 ($)" for l in labels]
-                   + [f"{l} mean f2 ($)" for l in labels] + [f"{l} total cost ($, secondary)" for l in labels]
+                   + [f"{l} feasible rate" for l in labels] + [f"{l} avg f1 ($)" for l in labels]
+                   + [f"{l} avg f2 ($)" for l in labels] + [f"{l} best f1 ($)" for l in labels]
+                   + [f"{l} best f2 ($)" for l in labels] + [f"{l} total cost ($, secondary)" for l in labels]
                    + [f"{l} time (s)" for l in labels] + ["Highest HV"])
         green = PatternFill("solid", fgColor="C6EFCE")
         for n in names:
@@ -196,7 +198,8 @@ def write_excel(rows, path, names=None, methods=None):
             best = "no feasible solution" if top <= 0 else ("tie" if len(win) > 1 else labels[win[0]])
             ws2.append([n] + [_cell(h) for h in hvs] + [_cell(rr[labels[0]]["repo_hv_mean"])]
                        + [_cell(rr[l]["feasible_rate"]) for l in labels] + [_cell(rr[l]["f1_mean"]) for l in labels]
-                       + [_cell(rr[l]["f2_mean"]) for l in labels] + [_cell(rr[l]["cost_mean"]) for l in labels]
+                       + [_cell(rr[l]["f2_mean"]) for l in labels] + [_cell(rr[l]["f1_min"]) for l in labels]
+                       + [_cell(rr[l]["f2_min"]) for l in labels] + [_cell(rr[l]["cost_mean"]) for l in labels]
                        + [_cell(rr[l]["time_mean_s"]) for l in labels] + [best])
             if top > 0 and len(win) == 1:
                 ws2.cell(row=ws2.max_row, column=2 + win[0]).fill = green
@@ -291,8 +294,10 @@ def main():
         feasible = np.isfinite(hv_raw)
         hv = np.where(feasible, hv_raw, 0.0)
         cost = np.array([run_cost(x) for x in o], dtype=float)
-        f1 = np.array([min(s["f1"] for s in x["nondominated"]) if x["nondominated"] else np.nan for x in o])
-        f2 = np.array([min(s["f2"] for s in x["nondominated"]) if x["nondominated"] else np.nan for x in o])
+        f1 = np.array([np.mean([s["f1"] for s in x["nondominated"]]) if x["nondominated"] else np.nan for x in o])
+        f2 = np.array([np.mean([s["f2"] for s in x["nondominated"]]) if x["nondominated"] else np.nan for x in o])
+        f1b = np.array([min(s["f1"] for s in x["nondominated"]) if x["nondominated"] else np.nan for x in o])
+        f2b = np.array([min(s["f2"] for s in x["nondominated"]) if x["nondominated"] else np.nan for x in o])
         ref = REPO_HV.get(n, (np.nan,) * 4)
         _, ds, nc = n.split("_")
         sols = [s for x in o for s in x["nondominated"]]
@@ -311,6 +316,8 @@ def main():
                      "runs_without_feasible": int((~feasible).sum()),
                      "f1_mean": np.nanmean(f1) if np.isfinite(f1).any() else np.nan,
                      "f2_mean": np.nanmean(f2) if np.isfinite(f2).any() else np.nan,
+                     "f1_min": np.nanmean(f1b) if np.isfinite(f1b).any() else np.nan,
+                     "f2_min": np.nanmean(f2b) if np.isfinite(f2b).any() else np.nan,
                      "cost_mean": np.nanmean(cost) if np.isfinite(cost).any() else np.nan,
                      "cost_std": np.nanstd(cost) if np.isfinite(cost).any() else np.nan,
                      "cost_best": np.nanmin(cost) if np.isfinite(cost).any() else np.nan,

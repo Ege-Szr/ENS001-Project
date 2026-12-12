@@ -8,7 +8,7 @@ sys.path.insert(0, ROOT)
 from dsde.instance import problem_names
 from dsde.stats import hv_tests
 NUM = ["customers", "depots", "satellites", "runs", "hv_mean", "hv_std", "hv_best", "runs_without_feasible",
-       "feasible_rate", "f1_mean", "f2_mean", "cost_mean", "cost_std", "cost_best", "best_f1", "best_f2", "trucks", "drones", "time_mean_s", "repo_hv_mean", "repo_hv_std", "hv_diff_pct",
+       "feasible_rate", "f1_mean", "f2_mean", "f1_min", "f2_min", "cost_mean", "cost_std", "cost_best", "best_f1", "best_f2", "trucks", "drones", "time_mean_s", "repo_hv_mean", "repo_hv_std", "hv_diff_pct",
        "repo_time_s", "ls_gain_pct"]
 
 
