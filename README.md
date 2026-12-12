@@ -117,9 +117,13 @@ python app.py
 Do not open `index.html` by double clicking, the browser cannot load Python from a file. The
 `.nojekyll` file is needed for GitHub Pages, otherwise `dsde/__init__.py` is not published.
 
-The Experiment results tab reads `web/data/results.json`. Right now it has the sets Ca1 to Ca5, Cb1 and
-Cb2 (84 instances, 1 run each). To rebuild it from a new experiment (it accepts several result folders, or
-a folder with one subfolder per set):
+The Experiment results tab reads `web/data/results.json`. It has all 240 instances (Ca, Cb, Cc and
+Cd), the three methods and 2 runs each. With the lowest mean total cost, DSDE+SA wins on 101 instances,
+DSDE+VNS on 65 and DSDE on 53, and 21 are ties. With only 2 runs per method the Wilcoxon test cannot
+reach the 5% level, so it shows "=" everywhere; more runs (`-r 8`) are needed for a real test.
+
+To rebuild it from a new experiment (it accepts several result folders, or a folder with one subfolder
+per set):
 
 ```bash
 python web/build_results.py results

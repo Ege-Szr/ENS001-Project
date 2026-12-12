@@ -56,7 +56,9 @@ def main():
     note = (f"{len(instances)} instances × {len(methods)} methods × {runs} run(s), N = 20, 2000 evaluations. "
             "Methods are compared by total cost f1 + f2 (lowest cost solution of each run, mean over runs, lower is better). "
             + ("With a single run there is no standard deviation or statistical test." if runs == 1
-               else "Cost tests: Wilcoxon rank-sum at the 5% level."))
+               else "Cost tests: Wilcoxon rank-sum at the 5% level"
+               + (" (with only 2 runs per method the test cannot reach significance, so all tests show =)."
+                  if runs == 2 else ".")))
     data = {"instances": instances, "methods": methods, "runs": runs, "note": note, "rows": out_rows}
     os.makedirs(os.path.dirname(dst), exist_ok=True)
     with open(dst, "w", encoding="utf-8") as fh:
