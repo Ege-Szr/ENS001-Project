@@ -39,7 +39,7 @@ Install the packages:
 pip install -r requirements.txt
 ```
 
-Run everything (240 instances, DSDE / DSDE+SA / DSDE+VNS, 2 runs each). This is also what the Run button in
+Run everything (240 instances, DSDE / DSDE+SA / DSDE+VNS, 8 runs each, as in the paper). This is also what the Run button in
 VS Code does. It takes long (several hours, the 100 customer instances are the slow ones), so for a quick
 run use one set:
 
@@ -72,7 +72,7 @@ Options of run_dsde.py:
 | Option | Default | Meaning |
 |---|---|---|
 | `-i` | `all` | `all`, a set like `Ca1` or `Cb3`, or instance names like `Cd2_35_50` |
-| `-r` | 2 | runs per instance (the paper uses 8) |
+| `-r` | 8 | runs per instance, as in the paper |
 | `--start-run` | 1 | number of the first run, `-r 1 --start-run 2` adds only run 2 |
 | `--resume` | off | skips runs whose json file is already in the output folder |
 | `--summary-only` | off | does not run anything, only rebuilds the summary from the json files |
@@ -123,16 +123,16 @@ Do not open `index.html` by double clicking, the browser cannot load Python from
 `.nojekyll` file is needed for GitHub Pages, otherwise `dsde/__init__.py` is not published.
 
 The Experiment results tab reads `web/data/results.json`. It has all 240 instances (Ca, Cb, Cc and
-Cd), the three methods and 2 runs each. With the highest mean HV, DSDE+SA wins on 105 instances,
-DSDE+VNS on 62 and DSDE on 62, and 11 are ties. The feasible rates are 99.4 % (DSDE+SA), 98.5 % (DSDE)
-and 98.3 % (DSDE+VNS).
+Cd), the three methods and 8 runs each, as in the paper. With the highest mean HV, DSDE+SA wins on
+113 instances, DSDE on 60 and DSDE+VNS on 57, and 10 are ties. The feasible rates are 99.4 % (DSDE+SA),
+99.2 % (DSDE) and 98.9 % (DSDE+VNS).
 
-With only 2 runs per instance a test inside one instance is not possible, so we test over the
-instances: for every instance we take the mean HV of the 2 runs, and compare each method with DSDE
-using the paired Wilcoxon signed-rank test (5% level), on all 240 instances and on each group of 60.
-On all 240 instances DSDE+SA is significantly better than DSDE (139 better, 89 worse, 12 ties,
-p = 0.006). It is also better on Cd (p = 0.001) but worse on Cc (p = 0.026); on Ca and Cb the
-difference is not significant. DSDE+VNS shows no significant difference from DSDE.
+We test over the instances: for every instance we take the mean HV of the 8 runs, and compare each
+method with DSDE using the paired Wilcoxon signed-rank test (5% level), on all 240 instances and on
+each group of 60. On all 240 instances DSDE+SA is significantly better than DSDE (145 better, 88 worse,
+7 ties, p < 0.001). It is also better on Ca (p = 0.002), Cb (p = 0.001) and Cd (p < 0.001), but worse
+on Cc (p = 0.005). DSDE+VNS shows no significant difference from DSDE on all instances (p = 0.97) and
+on Ca, Cb and Cd, but it is worse on Cc (p = 0.040).
 
 To rebuild it from a new experiment (it accepts several result folders, or a folder with one subfolder
 per set):

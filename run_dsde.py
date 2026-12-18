@@ -223,7 +223,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("-i", "--instances", nargs="+", default=["all"],
                     help=f"'all' (240 instances), a set ({', '.join(CATEGORIES)}) or instance names like Ca2_35_50")
-    ap.add_argument("-r", "--runs", type=int, default=2, help="independent runs per instance (paper: 8)")
+    ap.add_argument("-r", "--runs", type=int, default=8, help="independent runs per instance (paper: 8)")
     ap.add_argument("--start-run", type=int, default=1, help="number of the first run, e.g. 2 to add a second run")
     ap.add_argument("--resume", action="store_true", help="skip runs whose result file already exists")
     ap.add_argument("--summary-only", action="store_true", help="only rebuild the summary from the run files in --out")
