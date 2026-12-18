@@ -40,8 +40,8 @@ pip install -r requirements.txt
 ```
 
 Run everything (240 instances, DSDE / DSDE+SA / DSDE+VNS, 8 runs each, as in the paper). This is also what the Run button in
-VS Code does. It takes long (several hours, the 100 customer instances are the slow ones), so for a quick
-run use one set:
+VS Code does. It takes long (about 30 hours on 4 CPUs, the 100 customer instances are the slow ones), so for a
+quick run use one set or fewer runs:
 
 ```bash
 python run_dsde.py
@@ -58,7 +58,7 @@ python run_dsde.py -i Ca1_23_15 --ls reloc
 ```
 
 ```bash
-python run_dsde.py -i all -r 8 -o results
+python run_dsde.py -i all -r 2 -o results
 ```
 
 Tests:
