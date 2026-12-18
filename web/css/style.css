@@ -94,7 +94,6 @@ aside {
 aside h3 { display: flex; align-items: center; gap: 9px; font-size: 13px; font-weight: 700; color: #fff; margin-bottom: 9px; }
 .ico { width: 26px; height: 26px; display: grid; place-items: center; border-radius: 8px; background: rgba(124,58,237,.22); border: 1px solid rgba(167,139,250,.3); }
 .ico svg { width: 15px; height: 15px; fill: none; stroke: #c4b5fd; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.run-card .ico svg { fill: #c4b5fd; stroke: none; }
 .lbl { display: block; font-size: 11.5px; color: var(--night-muted); margin: 8px 0 4px; font-weight: 500; }
 .hint { font-size: 11.5px; color: var(--night-muted); margin-top: 8px; line-height: 1.45; }
 .small { font-size: 11.5px; margin-top: 6px; line-height: 1.4; }
