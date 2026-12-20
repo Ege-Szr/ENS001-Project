@@ -22,7 +22,7 @@ P = (W + y)^(3/2) * sqrt(g^3 / (2 rho zeta n)), and waiting in the air also uses
 There are two objectives, both are costs in $ and both are minimised:
 
 - f1, fixed cost = 12.5 * (number of truck routes) + 3.36 * (number of drone trips)
-- f2, operating cost = 0.01286 * (truck km) + 0.0001 * (drone Wh)
+- f2, operating cost = 0.1286 * (truck km) + 0.001 * (drone Wh)
 
 Like the paper (Section 3.2.1) we do not add the two costs together, because f1 (25 to 100 $) is much
 larger than f2 (1 to 8 $) and the sum would almost only count vehicles. The solver returns a set of

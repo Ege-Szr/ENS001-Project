@@ -131,7 +131,7 @@
             <p class="formula">P = (W + y)<sup>3/2</sup> · √( g³ / (2 ρ ζ n) )</p>
             <p>Both objectives are costs in $ and both are minimised:</p>
             <p class="formula">f<sub>1</sub> (fixed cost) = 12.5 · (truck routes) + 3.36 · (drone trips)</p>
-            <p class="formula">f<sub>2</sub> (operating cost) = 0.01286 · (truck km) + 0.0001 · (drone Wh)</p>
+            <p class="formula">f<sub>2</sub> (operating cost) = 0.1286 · (truck km) + 0.001 · (drone Wh)</p>
             <p class="formula">Total cost = f<sub>1</sub> + f<sub>2</sub></p>
             <p class="muted">The solver returns a set of Pareto solutions. As in the paper, we compare the methods by
               the hypervolume (HV) of this set in the (f<sub>1</sub>, f<sub>2</sub>) cost space: higher HV means lower
@@ -154,7 +154,7 @@
               <tr><th>Symbol</th><th>Value</th><th>Meaning</th></tr>
               <tr><td>h<sup>(1)</sup> / h<sup>(2)</sup></td><td>$12.5 / $3.36</td><td>start a truck route / drone trip</td></tr>
               <tr><td>K<sup>(1)</sup> / K<sup>(2)</sup></td><td>100 kg / 10 kg</td><td>truck / drone capacity</td></tr>
-              <tr><td>c<sub>v</sub> / c<sub>u</sub></td><td>0.01286 $/km / 0.0001 $/Wh</td><td>truck km / drone energy cost</td></tr>
+              <tr><td>c<sub>v</sub> / c<sub>u</sub></td><td>0.1286 $/km / 0.001 $/Wh</td><td>truck km / drone energy cost</td></tr>
               <tr><td>f<sub>v</sub> / f<sub>u</sub></td><td>30 km/h / 10 km/h</td><td>truck / drone speed</td></tr>
               <tr><td>E</td><td>550 Wh</td><td>drone battery capacity</td></tr>
               <tr><td>W, ρ, ζ, g, n</td><td>5 kg, 1.225, 10 cm², 9.81, 4</td><td>drone frame, air density, propeller area, gravity, rotors</td></tr>
