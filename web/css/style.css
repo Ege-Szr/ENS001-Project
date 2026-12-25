@@ -156,13 +156,7 @@ aside .c-vns, .tabs .c-vns { color: #bef264; }
 
 .legend { font-size: 12px; color: var(--night-muted); }
 .legend div { display: flex; align-items: center; gap: 9px; margin: 5px 0; }
-.lg { display: inline-block; width: 20px; height: 10px; flex: 0 0 20px; }
-.lg-depot { width: 11px; height: 11px; flex-basis: 11px; margin: 0 4px; background: #e6e4ff; }
-.lg-sat { width: 11px; height: 11px; flex-basis: 11px; margin: 0 4px; background: #f59e0b; transform: rotate(45deg); border: 1px solid #92400e; }
-.lg-del { width: 10px; height: 10px; flex-basis: 10px; margin: 0 5px; border-radius: 50%; background: #3b82f6; }
-.lg-pick { width: 10px; height: 10px; flex-basis: 10px; margin: 0 5px; border-radius: 50%; border: 2px solid #f472b6; }
-.lg-truck { border-top: 3px solid #e6e4ff; height: 3px; }
-.lg-drone { border-top: 2px dashed #fb7185; height: 3px; }
+.lgs { width: 28px; height: 16px; flex: 0 0 28px; background: #fff; border-radius: 4px; padding: 1px 0; }
 
 main { flex: 1; padding: 20px 24px 48px; min-width: 0; }
 main > section { display: none; animation: fade .25s ease; }
