@@ -17,7 +17,7 @@ Web app: https://ege-szr.github.io/ENS001-Project/
 Trucks bring parcels from the depots to satellites. Drones start from a satellite, visit some customers
 (delivery or pickup) and fly back to the satellite closest to the last customer. Every customer has a time
 window. Drone capacity is 10 kg and the battery is 550 Wh. The drone power depends on the load it carries,
-P = (W + y)^(3/2) * sqrt(g^3 / (2 rho zeta n)), and waiting in the air also uses energy.
+P = (W + y)^(3/2) * g^3 / sqrt(2 rho zeta n), about 17.01 * (W + y)^(3/2), and waiting in the air also uses energy.
 
 There are two objectives, both are costs in $ and both are minimised:
 

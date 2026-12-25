@@ -128,7 +128,7 @@
               serve several customers in sequence with <b>delivery</b> or <b>pickup</b>, and return to the satellite closest
               to the last customer. Every customer has a <b>time window</b>; a drone that arrives early hovers and uses
               energy while waiting. The drone's power depends on its load:</p>
-            <p class="formula">P = (W + y)<sup>3/2</sup> · √( g³ / (2 ρ ζ n) )</p>
+            <p class="formula">P = (W + y)<sup>3/2</sup> · g³ / √(2 ρ ζ n) ≈ 17.01 · (W + y)<sup>3/2</sup></p>
             <p>Both objectives are costs in $ and both are minimised:</p>
             <p class="formula">f<sub>1</sub> (fixed cost) = 12.5 · (truck routes) + 3.36 · (drone trips)</p>
             <p class="formula">f<sub>2</sub> (operating cost) = 0.1286 · (truck km) + 0.001 · (drone Wh)</p>
@@ -149,15 +149,15 @@
             </ul>
           </details>
           <details>
-            <summary><b>Parameters (Table 2 of the paper)</b></summary>
+            <summary><b>Parameters (authors' code)</b></summary>
             <table class="tbl">
               <tr><th>Symbol</th><th>Value</th><th>Meaning</th></tr>
               <tr><td>h<sup>(1)</sup> / h<sup>(2)</sup></td><td>$12.5 / $3.36</td><td>start a truck route / drone trip</td></tr>
               <tr><td>K<sup>(1)</sup> / K<sup>(2)</sup></td><td>100 kg / 10 kg</td><td>truck / drone capacity</td></tr>
-              <tr><td>c<sub>v</sub> / c<sub>u</sub></td><td>0.1286 $/km / 0.001 $/Wh</td><td>truck km / drone energy cost</td></tr>
+              <tr><td>c<sub>v</sub> / c<sub>u</sub></td><td>0.1286 $/km / 0.001 $/Wh (the paper prints 0.01286 and 0.0001)</td><td>truck km / drone energy cost</td></tr>
               <tr><td>f<sub>v</sub> / f<sub>u</sub></td><td>30 km/h / 10 km/h</td><td>truck / drone speed</td></tr>
               <tr><td>E</td><td>550 Wh</td><td>drone battery capacity</td></tr>
-              <tr><td>W, ρ, ζ, g, n</td><td>5 kg, 1.225, 10 cm², 9.81, 4</td><td>drone frame, air density, propeller area, gravity, rotors</td></tr>
+              <tr><td>W, ρ, ζ, g, n</td><td>5 kg, 1.225, π·10² ≈ 314 (authors' code; paper: 10 cm²), 9.81, 4</td><td>drone frame, air density, propeller area, gravity, rotors</td></tr>
             </table>
           </details>
         </div>
@@ -239,7 +239,7 @@
         <h3>What this application shows</h3>
         <table class="tbl">
           <tr><th>Project requirement</th><th>Where in the app</th></tr>
-          <tr><td>Understand the problem, model and constraints of the paper</td><td><i>Problem &amp; Data</i>: objective functions, constraints, Table 2 parameters, distance/time matrices</td></tr>
+          <tr><td>Understand the problem, model and constraints of the paper</td><td><i>Problem &amp; Data</i>: objective functions, constraints, model parameters, distance/time matrices</td></tr>
           <tr><td>Implement the paper's algorithm</td><td><i>DSDE (paper)</i>: HDE, dynamic constraint relaxation, DSDN-CDP niche selection, archive; a Python port of the authors' code</td></tr>
           <tr><td>Propose and implement an alternative method</td><td><i>DSDE+SA</i> and <i>DSDE+VNS</i>: the decoder's local search step is done by simulated annealing and variable neighbourhood search</td></tr>
           <tr><td>Compare the methods</td><td><i>Comparison</i> (live run) and <i>Experiment results</i> (240 instances in 20 sets, precomputed)</td></tr>
@@ -253,8 +253,8 @@
         </table>
         <p class="muted">Moves: intra-route relocate, intra-route swap, intra-route reversal (2-opt), move to another
           drone (an emptied trip is removed), inter-drone swap. The comparison rule is the same everywhere: first the
-          constraint violation, then f<sub>1</sub> + f<sub>2</sub>. The local search budget is 30, 50 or 100 plan
-          evaluations, set by the last element of the decision vector.</p>
+          constraint violation, then f<sub>1</sub> + f<sub>2</sub>. For DSDE+SA and DSDE+VNS the local search budget is 30, 50 or 100 plan
+          evaluations, set by the ninth element of the decision vector (x[8]).</p>
         <h3>How it works</h3>
         <p>The algorithm runs in the browser with exactly the Python code in the project's <code>dsde/</code> folder
           (<a href="https://pyodide.org">Pyodide</a>, no internet needed). Python in the browser is about 2–3 times
